@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=1-wave
+GenericName=Music player
+Comment=Music from YouTube, radio and your own files
+Exec=1-wave %u
+Icon=1-wave
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;youtube;radio;flac;lyrics;
+StartupWMClass=1-wave

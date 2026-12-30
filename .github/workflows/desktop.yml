@@ -1,0 +1,109 @@
+# Builds the apps for Windows and Linux, starts them on real systems and keeps the files under
+# the run's "Artifacts". Nothing is published from here.
+name: Desktop
+on:
+  push:
+    paths: ["desktop/**", "shared/**", "packaging/**", "gradle/**", "gradle.properties", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  # A small FFmpeg for every system, from its own source: sound only.
+  sound:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix: { target: [linux-x64, windows-x64, windows-arm64, android-arm64, android-arm] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@v5
+        id: kept
+        with: { path: out, key: "sound-${{ matrix.target }}-${{ hashFiles('packaging/sound.sh') }}" }
+      - name: Compilers
+        if: steps.kept.outputs.cache-hit != 'true'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sudo apt-get update -q; sudo apt-get install -yq nasm $( [ ${{ matrix.target }} = windows-x64 ] && echo gcc-mingw-w64-x86-64 ) > /dev/null
+          if [ ${{ matrix.target }} = windows-arm64 ]; then
+            gh api repos/mstorsjo/llvm-mingw/releases/latest --jq '.assets[] | "\(.digest)  \(.name)"' > n.txt; name=$(grep -oE "llvm-mingw-[0-9]+-ucrt-ubuntu-[0-9.]+-x86_64\.tar\.xz" n.txt | head -n 1); test -n "$name"
+            gh release download -R mstorsjo/llvm-mingw -p "$name"; grep -q "sha256:$(sha256sum "$name" | cut -d' ' -f1)  $name" n.txt; mkdir mingw; tar -xf "$name" -C mingw --strip-components=1; echo "$PWD/mingw/bin" >> "$GITHUB_PATH"; fi
+      - name: Build
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          name=ffmpeg; case ${{ matrix.target }} in windows*) name=ffmpeg.exe;; android*) name=libffmpeg.so;; esac
+          ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" bash packaging/sound.sh ${{ matrix.target }} "out/$name" "$RUNNER_TEMP/src"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: "sound-${{ matrix.target }}", path: out/, if-no-files-found: error }
+  build:
+    needs: sound
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux-x64, runner: ubuntu-22.04 }
+          - { system: windows-x64, runner: windows-latest }
+          - { system: windows-arm64, runner: windows-11-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with: { name: "sound-${{ matrix.system }}", path: tools }
+      - run: chmod +x tools/*; ls -l tools; tools/ffmpeg* -hide_banner -version | head -n 1; echo "$PWD/tools" >> "$GITHUB_PATH"
+      - run: ./gradlew -Pdesktop :desktop:classpath :desktop:test --tests '*SoundTest*' --tests '*TasteTest*' --tests '*ReadTest*' --tests '*LatinTest*' --tests '*LoadTest*' --tests '*PlayerTest*' --tests '*EngineTest.aBroken*' --tests '*EngineTest.gapless*' --tests '*EngineTest.cross*' --tests '*EngineTest.seeks*' --tests '*EngineTest.says*'
+      - run: bash packaging/app.sh ${{ matrix.system }} "$(ls tools/ffmpeg*)" app
+      - name: Packages for Linux
+        if: matrix.system == 'linux-x64'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          fetch() { gh api "repos/$1/releases/tags/continuous" --jq '.assets[] | "\(.digest)  \(.name)"' > n.txt; gh release download continuous -R "$1" -p "$2"; grep -q "sha256:$(sha256sum "$2" | cut -d' ' -f1)  $2" n.txt; chmod +x "$2"; }
+          fetch AppImage/appimagetool appimagetool-x86_64.AppImage; fetch AppImage/type2-runtime runtime-x86_64
+          packaging/deb.sh app/1-wave dist; packaging/appimage.sh app/1-wave ./appimagetool-x86_64.AppImage runtime-x86_64 dist; ls -l dist
+      - name: Installer and portable copy for Windows
+        if: matrix.system != 'linux-x64'
+        run: |
+          version=$(sed -n 's/^app.version=//p' gradle.properties | tr -d '\r'); cpu=$( [ "${{ matrix.system }}" = windows-arm64 ] && echo ARM64 || echo x64 ); mkdir dist
+          (cd app && 7z a -tzip -mx=7 "../dist/1-wave-$version-Windows-$cpu-Portable.zip" 1-wave >/dev/null)
+          iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"; [ -f "$iscc" ] || choco install -y --no-progress innosetup
+          MSYS_NO_PATHCONV=1 "$iscc" /Qp "/DVersion=$version" "/DApp=$(cygpath -w "$PWD/app/1-wave")" "/DCpu=$(echo $cpu | tr A-Z a-z)" "/DName=1-wave-$version-Windows-$cpu-Setup" "/O$(cygpath -w "$PWD/dist")" "$(cygpath -w "$PWD/packaging/1-wave.iss")"
+          ls -l dist
+      - name: Install, start, update and remove it on Windows
+        if: matrix.system != 'linux-x64'
+        shell: powershell
+        run: |
+          $setup = (Get-Item dist/*Setup*.exe).FullName; $dir = "$env:LOCALAPPDATA\Programs\1-wave"
+          foreach ($round in 1..2) { $p = Start-Process $setup '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "setup ended with $($p.ExitCode)" } }
+          $env:SKIKO_RENDER_API = 'DIRECT3D'; ./packaging/try.ps1 $dir "$env:RUNNER_TEMP/direct.jpg"; Remove-Item Env:SKIKO_RENDER_API
+          ./packaging/try.ps1 $dir "$env:RUNNER_TEMP/shot.jpg"
+          Start-Process "$dir\unins000.exe" '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait; Start-Sleep 3
+          if (Test-Path "$dir\1-wave.exe") { throw 'the app is still there after uninstalling' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: "1-wave-${{ matrix.system }}", path: dist/, if-no-files-found: error }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.system != 'linux-x64'
+        # Only the pictures by name: the folder also holds the run's own access file.
+        with:
+          name: "picture-${{ matrix.system }}"
+          path: |
+            ${{ runner.temp }}/shot.jpg
+            ${{ runner.temp }}/shot.worst.png
+            ${{ runner.temp }}/direct.jpg
+          if-no-files-found: ignore
+  linux:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { image: ["ubuntu:22.04", "ubuntu:24.04", "debian:13", "fedora:latest"] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with: { name: 1-wave-linux-x64, path: dist }
+      - run: docker run --rm -v "$PWD:/work" -w /work "${{ matrix.image }}" bash packaging/try.sh

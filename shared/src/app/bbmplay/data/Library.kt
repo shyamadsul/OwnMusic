@@ -1,0 +1,354 @@
+package app.bbmplay.data
+
+import app.bbmplay.audio.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import java.io.File
+import java.time.*
+
+@Serializable data class Playlist(val id: String, val name: String, val tracks: List<Track> = emptyList(), val made: Long = 0, val about: String = "", /** Brought from another service or a file. */ val imported: Boolean = false, /** Where an imported list came from: bringing it over again adds to it. */ val origin: String? = null, /** Optional custom cover URL chosen from songs or provided manually. */ val cover: String? = null)
+/** Copies of one playlist that were put together, as they were before, so that it can be taken back. */
+@Serializable data class Combined(val into: String, val originals: List<Playlist>)
+@Serializable enum class Look { System, Dark, Black, Light, /** Warm off-white. */ Cream, /** Bluish off-white. */ Mist;
+    /** Whether this look is dark, on a device that is dark itself or not. */
+    fun night(system: Boolean) = when (this) { System -> system; Dark, Black -> true; Light, Cream, Mist -> false } }
+/** [file] begins the names of the five weights that travel with the app; without one the device's own font is used. The names are kept in the library file. */
+@Serializable enum class AppFont(val label: String, val about: String, val file: String? = null) {
+    Wave("Figtree", "1-wave's own", "figtree"), Jakarta("Plus Jakarta Sans", "Modern and open", "plusjakartasans"),
+    Manrope("Manrope", "Clean and even", "manrope"), DmSans("DM Sans", "Soft and round", "dmsans"),
+    Outfit("Outfit", "Bold shapes", "outfit"), Poppins("Poppins", "Hindi letters too", "poppins"),
+    Inter("Inter", "Made for screens"), Serif("Literata", "Serif, like a book", "literata"),
+    Mono("JetBrains Mono", "Every letter as wide", "jetbrainsmono"), Sans("Device font", "As in your settings")
+}
+@Serializable enum class Stage { Cover, Vinyl, Orbit }
+@Serializable enum class Quality(val label: String) { Best("Best"), Balanced("Balanced"), Saver("Data saver") }
+@Serializable enum class DnsMode(val label: String) {
+    System("System"), Cloudflare("Cloudflare (HTTPS)"), Google("Google (HTTPS)")
+}
+@Serializable
+data class Settings(
+    val look: Look = Look.System, val accent: Long? = null, val stage: Stage = Stage.Cover, val motion: Boolean = true, val glass: Boolean = true, val navigationGlass: Boolean = true, val touch3d: Boolean = true,
+    val quality: Quality = Quality.Best, val mobile: Quality = Quality.Balanced, val downloads: Quality = Quality.Best, val downloadWifi: Boolean = true,
+    /** Where songs are kept (empty: the music folder), and how many arrive side by side. */
+    val downloadPlace: String = "", val downloadMany: Int = 2,
+    val autoplay: Boolean = true, val volume: Float = 1f, val cacheMb: Int = 1024, val hideExplicit: Boolean = false, val region: String? = null, val language: String? = null,
+    val musicFolders: List<String> = emptyList(), val chosenFoldersOnly: Boolean = false, val serverHost: String = "", val serverUser: String = "", val updates: Boolean = true, val updateLoad: Boolean = true, val lyricsSize: Float = 1f, val lyricsOffset: Int = 0, val letters: Letters = Letters.Own,
+    val scale: Float = 1f, val welcomed: Boolean = false, val favouriteArtists: List<Card> = emptyList(), val skipTalk: Boolean = true, val slim: Boolean = false,
+    /** The line being sung on the lock screen, missing covers looked up, and the small player when the app is left. */
+    val lockLyrics: Boolean = false, val playerLyrics: Boolean = false, val lockPlayer: Boolean = true, val lockAsked: Boolean = false, val findCovers: Boolean = true, val autoFloat: Boolean = false, val floatShape: Int = 0,
+    /** In the car: a sound of its own (the name of a preset or of an own sound), music that goes on by itself, and what the sound was before. */
+    val carSound: String = "", val carPlay: Boolean = false, val homeSound: SoundSettings? = null, val learns: Boolean = true, val kiss: Boolean = true,
+    val appFont: AppFont = AppFont.Wave,
+    val dns: DnsMode = DnsMode.System,
+    /** Liked songs are downloaded by themselves; the screen stays on while words run; lyrics also in another language, and in which (empty: the device's); a server of one's own for the listening diary. */
+    val keepLiked: Boolean = false, val lyricsAwake: Boolean = true, val translate: Boolean = false, val translateTo: String = "", val listenHost: String = "",
+    /** In a large window: the song and what comes next in a column of their own, and the sidebar drawn together to its icons. */
+    val songPanel: Boolean = false, val slimSidebar: Boolean = false,
+    /** Automatically or manually reduce heavy blur/shader visual effects for smoother playback on budget hardware. */
+    val reduceEffects: Boolean = false,
+    /** Per-Bluetooth-device audio preset mapping: device name -> preset or custom sound name. */
+    val deviceSounds: Map<String, String> = emptyMap(),
+)
+/** A sound of the user's own, under a name. */
+@Serializable data class OwnSound(val name: String, val sound: SoundSettings)
+@Serializable
+data class MasterRestore(val quality: Quality, val mobile: Quality, val downloads: Quality, val sound: SoundSettings)
+
+@Serializable
+data class LibraryData(
+    val liked: List<Track> = emptyList(), val playlists: List<Playlist> = emptyList(), val saved: List<Card> = emptyList(), val recent: List<Track> = emptyList(),
+    val downloads: Map<String, Downloaded> = emptyMap(), val stations: List<Track> = emptyList(), val searches: List<String> = emptyList(), val hidden: Set<String> = emptySet(),
+    val sound: SoundSettings = SoundSettings(), val settings: Settings = Settings(), val curves: List<EqCurve> = emptyList(), val sounds: List<OwnSound> = emptyList(),
+    val queue: List<Track> = emptyList(), val queueIndex: Int = 0, val queueFrom: String = "", val queuePosition: Long = 0, val repeat: Repeat = Repeat.Off, val details: Map<String, Track> = emptyMap(),
+    /** Downloads that have not arrived yet. */
+    val waiting: List<Track> = emptyList(),
+    /** Songs that were left soon after they began: stations learn from them. */
+    val passed: List<Passed> = emptyList(),
+    val masterRestore: MasterRestore? = null, val queueOnce: Boolean = false,
+    val queuedSongs: List<Track> = emptyList(),
+    /** How the playlists stand in the library. */
+    val playlistGrid: Boolean = true, val playlistSort: Int = 0,
+    /** Copies left by older versions are put together once; [combined] keeps them until the user has seen it. */
+    val playlistsTidied: Boolean = false, val combined: List<Combined> = emptyList(),
+    /** Recently opened or played albums, playlists, concerts, and radio stations for quick resumption. */
+    val recentContexts: List<Card> = emptyList(),
+)
+@Serializable data class Downloaded(val track: Track, val file: String, val size: Long, val codec: String, val kbps: Int, val at: Long)
+/** One listening: short names, because there are many. */
+@Serializable data class Play(val t: Long, val s: Int, val i: String, val n: String, val a: String, val ai: String? = null, val p: String? = null, /** How long the song is. */ val l: Int = 0)
+
+/** Everything that is the user's. It stays in plain files on this device. */
+internal enum class SongReaction { Like, Unlike, Hide }
+
+class Library(private val dir: File, private val scope: CoroutineScope) {
+    // Each active window sees the action once. Never replay it after restoring a window or library.
+    private val events = MutableSharedFlow<SongReaction>(extraBufferCapacity = 8,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+    internal val reactions = events.asSharedFlow()
+    private val file = File(dir, "library.json"); private val plays = File(dir, "plays.jsonl"); private val loud = File(dir, "loudness.json")
+    private val _data: MutableStateFlow<LibraryData>
+    val data: StateFlow<LibraryData> get() = _data
+    private val _history = MutableStateFlow<List<Play>>(emptyList()); val history: StateFlow<List<Play>> = _history
+    private val levels = java.util.concurrent.ConcurrentHashMap<String, Double>()
+    private val dirty = Channel<Unit>(Channel.CONFLATED)
+    /** Where the song is. It changes all the time and concerns no page, so it only joins the rest in the file. */
+    @Volatile private var spot = 0L
+    /** The place in the song has a small file of its own: it changes every few seconds, the library doesn't. */
+    @Serializable private data class Spot(val song: String, val ms: Long)
+    private val spots = File(dir, "spot.json")
+    private var written: LibraryData? = null; @Volatile private var heardLevels = false
+    /** Whether the last attempt to write the library came to nothing: a full disk, a folder that is locked. */
+    private val _unsaved = MutableStateFlow(false); val unsaved: StateFlow<Boolean> = _unsaved
+
+    init {
+        dir.mkdirs()
+        _data = MutableStateFlow(read(file) ?: read(File(dir, "library.new")) ?: read(File(dir, "library.old")) ?: LibraryData()); spot = _data.value.queuePosition
+        runCatching { json.decodeFromString<Spot>(spots.readText()) }.getOrNull()?.let { s -> val d = _data.value
+            if (d.queue.getOrNull(d.queueIndex)?.id == s.song) { spot = s.ms; _data.value = d.copy(queuePosition = s.ms) } }
+        if (!_data.value.playlistsTidied) change { d -> val (lists, put) = combineCopies(d.playlists); d.copy(playlists = lists, combined = d.combined + put, playlistsTidied = true) }
+        Net.configureDns(_data.value.settings)
+        scope.launch(Dispatchers.IO) {
+            val before = runCatching { plays.useLines { l -> l.mapNotNull { runCatching { json.decodeFromString<Play>(it) }.getOrNull() }.toList() } }.getOrDefault(emptyList()).takeLast(60_000)
+            _history.update { now -> if (now.isEmpty()) before else (before + now).distinctBy { it.t to it.i } }
+            runCatching { levels.putAll(json.decodeFromString<Map<String, Double>>(loud.readText())) }
+        }
+        scope.launch(Dispatchers.IO) { for (x in dirty) { delay(400); if (!save()) { delay(10_000); dirty.trySend(Unit) } } }
+    }
+    private fun read(f: File) = runCatching { json.decodeFromString<LibraryData>(f.readText()) }.getOrNull()
+    /** Written beside the old file and then swapped: a power cut never leaves half a library. Says whether everything is on the disk. */
+    @Synchronized fun save(): Boolean {
+        val now = _data.value; val at = spot
+        val ok = runCatching {
+            if (now !== written) {
+                val tmp = File(dir, "library.new"); java.io.FileOutputStream(tmp).use { it.write(json.encodeToString(now.copy(queuePosition = at)).toByteArray()); it.fd.sync() }
+                if (file.exists()) runCatching { swap(file, File(dir, "library.old")) }
+                swap(tmp, file); written = now
+            }
+            now.queue.getOrNull(now.queueIndex)?.let { put(spots, json.encodeToString(Spot(it.id, at))) }
+            if (heardLevels) { heardLevels = false; runCatching { put(loud, json.encodeToString(levels.toMap())) }.onFailure { heardLevels = true; throw it } }
+        }.onFailure { if (!_unsaved.value) System.err.println("The library was not saved: $it") }.isSuccess
+        _unsaved.value = !ok
+        return ok
+    }
+    private fun put(f: File, text: String) { val n = File(f.path + ".new"); n.writeText(text); swap(n, f) }
+    /** Windows doesn't rename over a file that exists, and a virus scanner may hold one for a moment. */
+    private fun swap(from: File, to: File) {
+        for (i in 0..3) try { java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); return }
+            catch (e: java.io.IOException) { if (i == 3) throw e; Thread.sleep(40L shl i) }
+    }
+    private inline fun change(f: (LibraryData) -> LibraryData) { _data.update(f); dirty.trySend(Unit) }
+
+    fun rememberDetails(found: List<Track>) = change { state ->
+        val merged = LinkedHashMap(state.details)
+        for (t in found) { merged.remove(t.id); merged[t.id] = t }
+        while (merged.size > 12000) merged.remove(merged.keys.first())
+        state.copy(details = merged)
+    }
+    fun settings(f: (Settings) -> Settings) {
+        change { it.copy(settings = f(it.settings)) }
+        Net.configureDns(_data.value.settings)
+    }
+    fun toggleMaster() = change { d ->
+        val s = d.settings
+        val saved = d.masterRestore
+        if (saved == null) d.copy(
+            masterRestore = MasterRestore(s.quality, s.mobile, s.downloads, d.sound),
+            settings = s.copy(quality = Quality.Best, mobile = Quality.Best, downloads = Quality.Best),
+            sound = d.sound.copy(on = false, even = false, pure = true, speed = 1f, pitch = 1f,
+                crossfade = 0, skipSilence = false, automix = false)
+        ) else d.copy(masterRestore = null, sound = saved.sound,
+            settings = s.copy(quality = saved.quality, mobile = saved.mobile, downloads = saved.downloads))
+    }
+    fun sound(f: (SoundSettings) -> SoundSettings) = change { it.copy(sound = f(it.sound)) }
+    fun like(t: Track) {
+        val after = _data.updateAndGet { d ->
+            if (d.liked.any { it.id == t.id }) d.copy(liked = d.liked.filter { it.id != t.id }) else d.copy(liked = listOf(t) + d.liked, hidden = d.hidden - t.id)
+        }
+        dirty.trySend(Unit)
+        if (after.settings.kiss)
+            events.tryEmit(if (after.liked.firstOrNull()?.id == t.id) SongReaction.Like else SongReaction.Unlike)
+    }
+    /** Takes the likes back from many songs at once, without a reaction for each. */
+    fun unlike(ids: Set<String>) = change { d -> d.copy(liked = d.liked.filter { it.id !in ids }) }
+    /** Puts likes back where they were in [before]; songs liked since then stay on top. */
+    fun relike(before: List<Track>) = change { d -> val had = before.mapTo(HashSet()) { it.id }; d.copy(liked = d.liked.filter { it.id !in had } + before) }
+    fun isLiked(id: String) = data.value.liked.any { it.id == id }
+    fun keep(c: Card) = change { d -> d.copy(saved = if (d.saved.any { it.id == c.id }) d.saved.filter { it.id != c.id } else listOf(c) + d.saved) }
+    fun station(t: Track) = change { d -> d.copy(stations = if (d.stations.any { it.id == t.id }) d.stations.filter { it.id != t.id } else listOf(t) + d.stations) }
+    /** Dislikes a song, or takes the dislike back. It then stays out of recommendations, and is no longer a liked song. */
+    fun hide(id: String) {
+        val after = _data.updateAndGet { d -> if (id in d.hidden) d.copy(hidden = d.hidden - id) else d.copy(hidden = d.hidden + id, liked = d.liked.filter { it.id != id }) }
+        dirty.trySend(Unit)
+        if (after.settings.kiss && id in after.hidden) events.tryEmit(SongReaction.Hide)
+    }
+    fun searched(q: String) = change { d -> d.copy(searches = (listOf(q) + d.searches.filter { !it.equals(q, true) }).take(20)) }
+    fun forgetSearch(q: String?) = change { d -> d.copy(searches = if (q == null) emptyList() else d.searches - q) }
+    fun create(name: String, tracks: List<Track> = emptyList(), imported: Boolean = false, origin: String? = null): Playlist { val p = Playlist(java.util.UUID.randomUUID().toString(), name.trim().ifEmpty { "My playlist" }, tracks, System.currentTimeMillis(), imported = imported, origin = origin); change { it.copy(playlists = listOf(p) + it.playlists) }; return p }
+    fun playlist(id: String, f: (Playlist) -> Playlist) = change { d -> d.copy(playlists = d.playlists.map { if (it.id == id) f(it) else it }) }
+    /** Songs liked elsewhere. They stand behind the ones liked here. */
+    fun likeAll(t: List<Track>) = change { d -> val have = d.liked.mapTo(HashSet()) { it.id }; d.copy(liked = d.liked + t.filter { have.add(it.id) }) }
+    fun addTo(id: String, t: List<Track>) = playlist(id) { p -> val have = p.tracks.mapTo(HashSet()) { it.id }; p.copy(tracks = p.tracks + t.filter { it.id !in have }) }
+    fun delete(id: String) = delete(setOf(id))
+    /** Removes playlists, and saved ones from elsewhere, completely. */
+    fun delete(ids: Set<String>) = change { d -> d.copy(playlists = d.playlists.filter { it.id !in ids }, saved = d.saved.filter { it.id !in ids }, combined = d.combined.filter { it.into !in ids }) }
+    fun arrangePlaylists(grid: Boolean = data.value.playlistGrid, sort: Int = data.value.playlistSort) = change { it.copy(playlistGrid = grid, playlistSort = sort) }
+    fun keepCombined() = change { it.copy(combined = emptyList()) }
+    fun separateCombined() = change { d -> d.copy(playlists = separate(d.playlists, d.combined), combined = emptyList()) }
+    fun downloaded(d: Downloaded) = change { it.copy(downloads = it.downloads + (d.track.id to d)) }
+    fun waiting(l: List<Track>) = change { it.copy(waiting = l) }
+    fun forgetDownload(id: String) = change { it.copy(downloads = it.downloads - id) }
+    fun keepSound(name: String, s: SoundSettings) = change { d -> d.copy(sounds = d.sounds.filter { it.name != name } + OwnSound(name, s)) }
+    fun dropSound(name: String) = change { d -> d.copy(sounds = d.sounds.filter { it.name != name }) }
+    fun keepCurve(c: EqCurve) = change { d -> d.copy(curves = listOf(c) + d.curves.filter { it.name != c.name }) }
+    fun editQueued(edit: (List<Track>) -> List<Track>) = change { d ->
+        d.copy(queuedSongs = edit(d.queuedSongs))
+    }
+    fun keepQueue(q: QueueState, ms: Long) { spot = ms; dirty.trySend(Unit); change { d -> val from = (q.index - 40).coerceAtLeast(0); d.copy(queue = q.tracks.drop(from).take(240), queueIndex = (q.index - from).coerceAtLeast(0), queueFrom = q.from, repeat = q.repeat, queueOnce = q.once) } }
+
+    fun played(t: Track) = change { d -> d.copy(recent = (listOf(t) + d.recent.filter { it.id != t.id }).take(200)) }
+    fun visited(c: Card) {
+        if (c.id.isBlank() || c.title.isBlank()) return
+        change { d -> d.copy(recentContexts = (listOf(c) + d.recentContexts.filter { it.id != c.id }).take(24)) }
+    }
+    fun listened(t: Track, seconds: Int) {
+        val p = Play(System.currentTimeMillis(), seconds, t.id, t.title, t.artists.firstOrNull()?.name.orEmpty(), t.artists.firstOrNull()?.id, t.art, t.seconds)
+        _history.update { it + p }; scope.launch(Dispatchers.IO) { runCatching { synchronized(plays) { plays.appendText(json.encodeToString(p) + "\n") } } }
+    }
+    fun passed(t: Track) = change { d -> d.copy(passed = (d.passed + Passed(System.currentTimeMillis(), t.id, t.artists.firstOrNull()?.name.orEmpty())).takeLast(800)) }
+    fun taste() = Taste(if (data.value.settings.learns) history.value else emptyList(), data.value)
+    fun clearHistory() { _history.value = emptyList(); scope.launch(Dispatchers.IO) { synchronized(plays) { plays.delete() } }; change { it.copy(recent = emptyList(), passed = emptyList()) } }
+    fun loudness(id: String) = levels[id]
+    fun measured(id: String, lufs: Double) { levels[id] = lufs; heardLevels = true; dirty.trySend(Unit) }
+
+    /** Smart local playlists derived purely from on-device history, likes, and downloads. */
+    data class SmartList(val key: String, val title: String, val subtitle: String, val tracks: List<Track>)
+    fun smartLists(now: Long = System.currentTimeMillis()): List<SmartList> {
+        val d = data.value
+        val all = history.value
+        val monthAgo = now - 30L * 86_400_000L
+        val sixtyDaysAgo = now - 60L * 86_400_000L
+        val monthTop = all.asSequence()
+            .filter { it.t >= monthAgo && it.i.isNotBlank() }
+            .groupBy { it.i }
+            .values
+            .sortedByDescending { g -> g.size * 1000L + g.sumOf { it.s } }
+            .take(50)
+            .map { g ->
+                val last = g.last()
+                Track(
+                    id = last.i, title = last.n,
+                    artists = listOfNotNull(last.a.takeIf { it.isNotBlank() }?.let { Ref(it, last.ai) }),
+                    art = last.p, seconds = last.l,
+                    source = if (last.i.length == 11) Source.YouTube else if ("archive.org" in last.i || "upload.wikimedia.org" in last.i) Source.Archive else Source.File
+                )
+            }
+        val lastPlayed = HashMap<String, Long>()
+        for (p in all) { val prev = lastPlayed[p.i] ?: 0L; if (p.t > prev) lastPlayed[p.i] = p.t }
+        val forgotten = d.liked.filter { t -> val lp = lastPlayed[t.id] ?: 0L; lp == 0L || lp < sixtyDaysAgo }.take(100)
+        val offlineLossless = d.downloads.values.sortedByDescending { it.at }.map { it.track }.filter { it.lossless || it.flac }
+        return listOfNotNull(
+            SmartList("smart:most_month", "Most played this month", songCount(monthTop.size) + " · Last 30 days", monthTop).takeIf { monthTop.isNotEmpty() },
+            SmartList("smart:forgotten", "Forgotten favorites", songCount(forgotten.size) + " · Unplayed 60+ days", forgotten).takeIf { forgotten.isNotEmpty() },
+            SmartList("smart:offline_lossless", "Offline lossless", songCount(offlineLossless.size) + " · Downloaded FLAC", offlineLossless).takeIf { offlineLossless.isNotEmpty() },
+        )
+    }
+
+    /** Whether this is the cover of a song that was heard. Looking back, singers come with one of these. */
+    fun isCover(url: String): Boolean { val base = url.substringBefore("=w").substringBefore("=s"); return history.value.any { it.p?.startsWith(base) == true } || data.value.recent.any { it.art?.startsWith(base) == true } }
+    // ---- looking back
+    data class Top(val name: String, val sub: String, val art: String?, val id: String?, val plays: Int, val seconds: Int)
+    data class Look(val seconds: Int, val plays: Int, val songs: List<Top>, val artists: List<Top>, val hours: List<Int>, val days: Map<LocalDate, Int>, val streak: Int, val fresh: Int)
+    fun lookBack(from: Long, zone: ZoneId = ZoneId.systemDefault()): Look {
+        val all = history.value; val l = all.filter { it.t >= from }; val before = all.asSequence().filter { it.t < from }.mapTo(HashSet()) { it.a }
+        val hours = IntArray(24); val days = HashMap<LocalDate, Int>()
+        for (p in l) { val z = Instant.ofEpochMilli(p.t).atZone(zone); hours[z.hour] += p.s; days.merge(z.toLocalDate(), p.s, Int::plus) }
+        val songs = l.groupBy { it.i }.values.map { g -> Top(g[0].n, g[0].a, g.last().p, g[0].i, g.size, g.sumOf { it.s }) }.sortedByDescending { it.seconds }
+        val artists = l.filter { it.a.isNotEmpty() }.groupBy { it.a }.values.map { g -> Top(g[0].a, "${g.distinctBy { it.i }.size} songs", g.last().p, g.firstNotNullOfOrNull { it.ai }, g.size, g.sumOf { it.s }) }.sortedByDescending { it.seconds }
+        // A streak does not end where the chosen time begins.
+        val ever = all.mapTo(HashSet()) { Instant.ofEpochMilli(it.t).atZone(zone).toLocalDate() }
+        var streak = 0; var d = LocalDate.now(zone); if (d !in ever) d = d.minusDays(1); while (d in ever) { streak++; d = d.minusDays(1) }
+        return Look(l.sumOf { it.s }, l.size, songs, artists, hours.toList(), days, streak, artists.count { it.name !in before })
+    }
+
+    // ---- backup
+    @Serializable private data class Backup(val app: String = "1-wave", val made: Long = 0, val library: LibraryData, val plays: List<Play> = emptyList())
+    fun export(): String = json.encodeToString(Backup("1-wave", System.currentTimeMillis(), data.value.copy(downloads = emptyMap(), waiting = emptyList(), queue = emptyList()), history.value))
+    /** Adds what the backup has and this device lacks; nothing here is taken away. */
+    fun import(text: String): Int {
+        val b = json.decodeFromString<Backup>(text); val o = b.library
+        val before = data.value.let { it.liked.size + it.playlists.size + it.saved.size }
+        val here = data.value.playlists.mapTo(HashSet()) { it.id }
+        change { d -> d.copy(
+            liked = (d.liked + o.liked).distinctBy { it.id }, saved = (d.saved + o.saved).distinctBy { it.id }, stations = (d.stations + o.stations).distinctBy { it.id }, recent = (d.recent + o.recent).distinctBy { it.id }.take(200),
+            recentContexts = (d.recentContexts + o.recentContexts).distinctBy { it.id }.take(24),
+            playlists = d.playlists.map { p -> o.playlists.firstOrNull { it.id == p.id }?.let { q -> p.copy(tracks = (p.tracks + q.tracks).distinctBy { it.id }) } ?: p } + o.playlists.filter { q -> d.playlists.none { it.id == q.id } },
+            curves = (d.curves + o.curves).distinctBy { it.name }, sounds = (d.sounds + o.sounds).distinctBy { it.name }, sound = o.sound, settings = o.settings.copy(musicFolders = d.settings.musicFolders, chosenFoldersOnly = d.settings.chosenFoldersOnly, downloadPlace = d.settings.downloadPlace, volume = d.settings.volume, homeSound = d.settings.homeSound, dns = d.settings.dns, translate = d.settings.translate, listenHost = d.settings.listenHost, deviceSounds = d.settings.deviceSounds + o.settings.deviceSounds), hidden = d.hidden + o.hidden) }
+        // An older backup may bring its copies along.
+        change { d -> val (lists, put) = combineCopies(d.playlists) { it.id !in here }; d.copy(playlists = lists, combined = d.combined + put) }
+        // Importing a backup never opts this device into a third-party resolver.
+        Net.configureDns(_data.value.settings)
+        val have = history.value.mapTo(HashSet()) { it.t }; val add = b.plays.filter { it.t !in have }
+        if (add.isNotEmpty()) { _history.value = (history.value + add).sortedBy { it.t }; scope.launch(Dispatchers.IO) { synchronized(plays) { plays.writeText(history.value.joinToString("\n", postfix = "\n") { json.encodeToString(it) }) } } }
+        return data.value.let { it.liked.size + it.playlists.size + it.saved.size } - before
+    }
+}
+
+internal fun songCount(size: Int) = if (size == 1) "1 song" else "$size songs"
+
+/** Older versions saved a searched queue under the name "Search": it is called after its first song. */
+internal fun playlistTitle(list: Playlist): String = if (list.name.trim().equals("Search", true))
+    list.tracks.firstOrNull()?.title?.takeIf { it.isNotBlank() }?.plus(" mix") ?: "Saved mix" else list.name
+
+/** The same playlist saved twice: one name, and the same beginning or at least half of the shorter one in common. */
+internal fun isCopy(a: Playlist, b: Playlist): Boolean {
+    if (a.tracks.isEmpty() || b.tracks.isEmpty() || !playlistTitle(a).trim().equals(playlistTitle(b).trim(), true)) return false
+    if (a.tracks[0].id == b.tracks[0].id) return true
+    val x = a.tracks.mapTo(HashSet()) { it.id }; val y = b.tracks.mapTo(HashSet()) { it.id }
+    return x.count { it in y } * 2 >= minOf(x.size, y.size)
+}
+
+/** Puts copies together into the longest of them. Every song of every copy is kept. [fresh]: only groups with such a list are touched. */
+internal fun combineCopies(lists: List<Playlist>, fresh: (Playlist) -> Boolean = { true }): Pair<List<Playlist>, List<Combined>> {
+    val groups = ArrayList<MutableList<Playlist>>()
+    for (l in lists) (groups.firstOrNull { g -> g.any { isCopy(it, l) } } ?: ArrayList<Playlist>().also { groups += it }) += l
+    val put = ArrayList<Combined>()
+    val out = groups.flatMap { g ->
+        if (g.size == 1 || g.none(fresh)) return@flatMap g
+        val base = g.maxBy { it.tracks.size }; val have = base.tracks.mapTo(HashSet()) { it.id }
+        put += Combined(base.id, g.toList())
+        listOf(base.copy(name = playlistTitle(base), tracks = base.tracks + (g - base).flatMap { it.tracks }.filter { have.add(it.id) },
+            made = g.maxOf { it.made }, about = base.about.ifBlank { g.firstOrNull { it.about.isNotBlank() }?.about.orEmpty() }, imported = g.any { it.imported }))
+    }
+    return out to put
+}
+/** The way back. Songs that were added to the combined playlist since then stay in it. */
+internal fun separate(lists: List<Playlist>, put: List<Combined>): List<Playlist> = lists.flatMap { l ->
+    val c = put.lastOrNull { it.into == l.id } ?: return@flatMap listOf(l)
+    val had = c.originals.flatMapTo(HashSet()) { o -> o.tracks.map { it.id } }
+    c.originals.map { o -> if (o.id == l.id) o.copy(tracks = o.tracks + l.tracks.filter { it.id !in had }) else o }
+}
+
+// Presentation only. Old queues keep their identifiers, contents and editable names.
+internal fun playlistTitles(lists: List<Playlist>): Map<String, String> {
+    val used = hashSetOf<String>()
+    val sequence = hashMapOf<String, Int>()
+    return lists.associate { list ->
+        val base = playlistTitle(list)
+        var n = sequence[base] ?: 1
+        var name = base
+        while (!used.add(name.lowercase())) { n++; name = "$base ($n)" }
+        sequence[base] = n
+        list.id to name
+    }
+}
+
+internal fun distinctQueues(lists: List<Playlist>): List<Playlist> {
+    val seen = HashSet<List<String>>()
+    return lists.filter { pl ->
+        !pl.name.trim().equals("Search", true) || pl.tracks.isEmpty() || pl.about.isNotBlank() ||
+            seen.add(pl.tracks.map { it.id })
+    }
+}

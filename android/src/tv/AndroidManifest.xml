@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- A closed television app stays closed: no key brings its music back. -->
+    <application><receiver android:name=".HeadsetKey" tools:node="remove" /></application>
+</manifest>
