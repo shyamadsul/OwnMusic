@@ -20,12 +20,12 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 
 <table>
 <tr>
-<td width="50%" valign="top" align="center"><strong>Home · V12.2026</strong><br><br><img src="docs/images/android-home-2021.png" width="100%" alt="OwnMusic V12.2026 Android Home"></td>
-<td width="50%" valign="top" align="center"><strong>Settings · V12.2026</strong><br><br><img src="docs/images/android-settings-2021.png" width="100%" alt="OwnMusic V12.2026 Android Settings"></td>
+<td width="50%" valign="top" align="center"><strong>Home · V12.2026</strong><br><br><img src="docs/images/android-home-122026.png" width="100%" alt="OwnMusic V12.2026 Android Home"></td>
+<td width="50%" valign="top" align="center"><strong>Settings · V12.2026</strong><br><br><img src="docs/images/android-settings-122026.png" width="100%" alt="OwnMusic V12.2026 Android Settings"></td>
 </tr>
 <tr>
-<td width="50%" valign="top" align="center"><strong>Sound &amp; Bass (0–5) · V12.2026</strong><br><br><img src="docs/images/android-sound-bass-2021.png" width="100%" alt="OwnMusic V12.2026 Android Sound and Bass slider"></td>
-<td width="50%" valign="top" align="center"><strong>About · V12.2026</strong><br><br><img src="docs/images/android-about-2021.png" width="100%" alt="OwnMusic V12.2026 Android About"></td>
+<td width="50%" valign="top" align="center"><strong>Sound &amp; Bass (0–5) · V12.2026</strong><br><br><img src="docs/images/android-sound-bass-122026.png" width="100%" alt="OwnMusic V12.2026 Android Sound and Bass slider"></td>
+<td width="50%" valign="top" align="center"><strong>About · V12.2026</strong><br><br><img src="docs/images/android-about-122026.png" width="100%" alt="OwnMusic V12.2026 Android About"></td>
 </tr>
 <tr>
 <td width="50%" valign="top" align="center"><strong>Player Tera Mera Viah</strong><br><br><img src="docs/images/11781_2_8erz.jpg" width="100%" alt="Android player Tera Mera Viah"></td>
