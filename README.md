@@ -1,8 +1,8 @@
 <p align="center"><img src="packaging/logo/ownmusic-logo.png" width="260" alt="OwnMusic Music Player"></p>
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
-Android phones and tablets · Android TV · Windows 10 and 11 · Linux<br>
-Version 12.2026 · Developed by Shyam Adsul</p>
+Android phones and tablets (<code>arm64-v8a</code>)<br>
+OwnMusic V12.2026 · Developed by Shyam Adsul</p>
 
 ## Download OwnMusic V12.2026
 
@@ -33,25 +33,20 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 </tr>
 </table>
 
-## What's new in V12.2026
+## What's new in OwnMusic V12.2026
 
-- **New OwnMusic logo.** Updated launcher icon, monochrome icon, TV banner, widgets, notifications, desktop icons, in-app badge, and README header to the new glowing OwnMusic vinyl waveform logo.
-- **Version update.** Bumped the full app from `2.0.21` (`versionCode 221`) to `12.2026` (`versionCode 202612`) and supported both `v` and `V` prefixes in GitHub release update tags.
+Install OwnMusic V12.2026 over your existing build to keep your library, playlists, downloads, and settings.
 
-## What's new in 2.0.21
-
-- **Readable everywhere.** Controls, Up next, Studio and the player's menus showed white text on white cards in the Light, Cream and Mist themes. They are clear again on every system.
-- **Player.** Slimmer glass pills on phones, a dislike button on Windows and Linux, and a title bar that matches the player.
-
-## What's new in 2.0.20
-
-A new look on every device, player buttons within thumb reach, tidier playlists, and music that keeps going when a source is slow. Install the matching version over your existing app to keep your library. On Windows, close 1-wave before running the installer.
-
-- **New look.** One clear glass bar at the bottom of every page, the Cream and Mist themes, ten accent colours, five new fonts, a new phone Home and Explore, and glossy greeting, like and dislike faces.
-- **Player.** Every button at the bottom, also on flip phones and foldables, a larger volume control, speed presets with Reset, Automix, repeating a part of a song, and lyrics translation and cards.
-- **Playlists and library.** Playlist folders in a grid or list with delete and selection, copies combined, long queues that are easy to search and rearrange, import from five services, free FLAC albums and classical recordings, and a clearer In numbers.
-- **Windows, Linux and TV.** A calmer, more colourful layout, a Now playing panel you can close, a sidebar that can shrink, and a remote that reaches everything.
-- **Steadier.** Songs reconnect by themselves and start sooner, error 400 in some countries is fixed, lyrics arrive faster, and Settings are sorted into categories with search. The Android widget is redesigned and resizable.
+- **New OwnMusic logo & branding.** Replaced the launcher icon, monochrome vector icon, TV banner, widgets, notifications, desktop icons, in-app badge, and README branding with the new glowing OwnMusic vinyl waveform logo.
+- **Version update.** Bumped the full app to `12.2026` (`versionCode 202612`) with support for both `v` and `V` prefixes in GitHub release tags and updates served from `shyamadsul/OwnMusic`.
+- **Bass boost slider (0–5).** Added a Bass slider under *Settings → Sound → Playback* (`0` to `5`, step `0.5`) that auto-enables Studio sound when raised above `0`.
+- **Smooth karaoke wipe & waveform seek bar.** Unlocked fluid progress-wipe fill on line-synced lyrics and upgraded `WaveBar` to rounded vertical waveform bars with played/buffered states and drag scrubbing.
+- **Visual polish & softer onboarding.** Added directional shimmer skeletons, a time-of-day Home header tint, hero carousel cover parallax with page dots, carousel edge fades, marquee Mini-Player titles, non-flickering mood chips on pull-to-refresh, and a compact dismissible welcome strip.
+- **Smart playlists & playlist tools.** Added local *Most played this month*, *Forgotten favorites*, and *Offline lossless* playlists, plus *Edit details* (name, description, custom cover picker) and drag-to-reorder tracks in user playlists.
+- **Shareable In Numbers card.** Export a Wrapped-style 1080×1350 listening summary image card directly from *In numbers*.
+- **Player controls & audio profiles.** Added an active A–B loop pill on Now Playing, quick `−100 ms / +100 ms` lyrics timing nudge buttons, and automatic per-Bluetooth-device EQ profile switching under *Settings → Sound*.
+- **Jump back in & diagnostics.** Added a recently opened albums/playlists/concerts shelf on Home and an in-app diagnostics log viewer (Copy/Clear) under *Settings → Updates*.
+- **Performance & stability.** Narrowed Compose state slices, extended the frame-rate watchdog beyond TV with a *Reduce visual effects* toggle, added stable lazy-list keys, fixed PiP request-code collisions, enforced `Locale.ROOT` formatting, removed unsafe `!!` checks, and split `Pages.kt` into focused files.
 
 ## Music from everywhere
 
@@ -64,7 +59,7 @@ A new look on every device, player buttons within thumb reach, tidier playlists,
 
 ## Sound
 
-- Studio with a ten-band equaliser, a parametric one, bass, clarity, width and room
+- Studio with a ten-band equaliser, a parametric one, bass boost slider (0–5), clarity, width and room
 - Measured corrections for 8,800 headphones
 - No gap between songs, or a crossfade of up to 12 seconds
 - Even loudness, and an untouched path for lossless files
@@ -86,7 +81,7 @@ A new look on every device, player buttons within thumb reach, tidier playlists,
 
 - YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
 - The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
-- This is the app that was called BBM-play. It installs over the old version, and your library stays.
+- Install OwnMusic V12.2026 over your existing build and your library, playlists, and settings stay intact.
 
 ## Build it yourself
 
