@@ -118,12 +118,9 @@ suspend fun openCard(app: Bbm, c: Card): app.bbmplay.data.Collection = when { c.
 @Composable fun Premium(modifier: Modifier = Modifier, size: Float = 11f) { val p = paint
     Box(modifier.background(p.text.copy(0.10f), CircleShape).padding(horizontal = (size * 0.82f).dp, vertical = (size * 0.23f).dp)) { T("Premium", Type.small.copy(fontSize = size.sp, lineHeight = (size * 1.25f).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)) } }
 
-/** The logo, drawn from its outline at whatever size it has, so that it is sharp on every screen. */
-@Composable fun Logo(size: Dp) { val dark = paint.dark; Spacer(Modifier.size(size).drawWithCache { val k = this.size.width / 682f
-    fun shape(d: String) = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath().apply { transform(Matrix().apply { scale(k, k) }) }
-    val tile = shape(LogoArt.TILE); val one = shape(LogoArt.ONE); val wave = shape(LogoArt.WAVE); val ink = Brush.linearGradient(*LogoArt.stops.map { it.first to Color(it.second) }.toTypedArray(), start = Offset(LogoArt.X0 * k, LogoArt.Y0 * k), end = Offset(LogoArt.X1 * k, LogoArt.Y1 * k))
-    val rim = Brush.verticalGradient(listOf(Color(0xFF6A6573), Color(0xFF2A2730))); val line = Stroke(maxOf(1f, 5f * k))
-    onDrawBehind { drawPath(tile, Color.Black); if (dark) drawPath(tile, rim, style = line); drawPath(one, ink); drawPath(wave, Color.White) } }) }
+/** The OwnMusic app logo rendered from the bundled high-res badge image. */
+@Composable fun Logo(size: Dp) { val app = LocalApp.current; val img = remember(app) { app.platform.badge() }
+    Image(img, null, Modifier.size(size).clip(RoundedCornerShape(size * 0.22f)), contentScale = ContentScale.Fit, filterQuality = FilterQuality.High) }
 
 /** News from the maker: which version, what is new in it, and how far it has come. */
 @Composable private fun ColumnScope.UpdateView(close: () -> Unit) { val app = LocalApp.current; val u = app.updates; val r = u.found; val p = paint; val density = LocalDensity.current.density; val tv = LocalForm.current == Form.Tv; val sh = RoundedCornerShape(26.dp); val low = LocalLow.current

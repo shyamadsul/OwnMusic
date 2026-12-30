@@ -1,14 +1,14 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="packaging/logo/1-wave-premium-dark.svg"><img src="packaging/logo/1-wave-premium.svg" width="260" alt="1-wave Premium"></picture></p>
+<p align="center"><img src="packaging/logo/ownmusic-logo.png" width="260" alt="OwnMusic Music Player"></p>
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
 Android phones and tablets · Android TV · Windows 10 and 11 · Linux<br>
-Version 2.0.21 · Developed by Shyam Adsul</p>
+Version 12.2026 · Developed by Shyam Adsul</p>
 
-## Download 1-wave 2.0.21
+## Download OwnMusic V12.2026
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV2.0.21.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/OwnMusicV2.0.21.apk) |
+| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV12.2026.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v12.2026/OwnMusicV12.2026.apk) |
 
 All releases: https://github.com/shyamadsul/OwnMusic/releases
 
@@ -16,22 +16,27 @@ All releases: https://github.com/shyamadsul/OwnMusic/releases
 
 Frosted glass, soft colour that follows your music, and one calm design on every screen.
 
-### 1-wave 2.0.21 on Android
+### OwnMusic V12.2026 on Android
 
 <table>
 <tr>
-<td width="50%" valign="top" align="center"><strong>Home · 2.0.21</strong><br><br><img src="docs/images/android-home-2021.png" width="100%" alt="1-wave 2.0.21 Android Home"></td>
-<td width="50%" valign="top" align="center"><strong>Settings · 2.0.21</strong><br><br><img src="docs/images/android-settings-2021.png" width="100%" alt="1-wave 2.0.21 Android Settings"></td>
+<td width="50%" valign="top" align="center"><strong>Home · V12.2026</strong><br><br><img src="docs/images/android-home-2021.png" width="100%" alt="OwnMusic V12.2026 Android Home"></td>
+<td width="50%" valign="top" align="center"><strong>Settings · V12.2026</strong><br><br><img src="docs/images/android-settings-2021.png" width="100%" alt="OwnMusic V12.2026 Android Settings"></td>
 </tr>
 <tr>
-<td width="50%" valign="top" align="center"><strong>Sound &amp; Bass (0–5) · 2.0.21</strong><br><br><img src="docs/images/android-sound-bass-2021.png" width="100%" alt="1-wave 2.0.21 Android Sound and Bass slider"></td>
-<td width="50%" valign="top" align="center"><strong>About · 2.0.21</strong><br><br><img src="docs/images/android-about-2021.png" width="100%" alt="1-wave 2.0.21 Android About Version 2.0.21"></td>
+<td width="50%" valign="top" align="center"><strong>Sound &amp; Bass (0–5) · V12.2026</strong><br><br><img src="docs/images/android-sound-bass-2021.png" width="100%" alt="OwnMusic V12.2026 Android Sound and Bass slider"></td>
+<td width="50%" valign="top" align="center"><strong>About · V12.2026</strong><br><br><img src="docs/images/android-about-2021.png" width="100%" alt="OwnMusic V12.2026 Android About"></td>
 </tr>
 <tr>
-<td width="50%" valign="top" align="center"><strong>Player Tera Mera Viah</strong><br><br><img src="docs/images/11781_2_8erz.jpg" width="100%" alt="1-wave 2.0.17 Android player Tera Mera Viah"></td>
-<td width="50%" valign="top" align="center"><strong>Controls Night 5%</strong><br><br><img src="docs/images/android-controls-2011.jpg" width="100%" alt="1-wave 2.0.11 Android Controls Night 5%"></td>
+<td width="50%" valign="top" align="center"><strong>Player Tera Mera Viah</strong><br><br><img src="docs/images/11781_2_8erz.jpg" width="100%" alt="Android player Tera Mera Viah"></td>
+<td width="50%" valign="top" align="center"><strong>Controls Night 5%</strong><br><br><img src="docs/images/android-controls-2011.jpg" width="100%" alt="Android Controls Night 5%"></td>
 </tr>
 </table>
+
+## What's new in V12.2026
+
+- **New OwnMusic logo.** Updated launcher icon, monochrome icon, TV banner, widgets, notifications, desktop icons, in-app badge, and README header to the new glowing OwnMusic vinyl waveform logo.
+- **Version update.** Bumped the full app from `2.0.21` (`versionCode 221`) to `12.2026` (`versionCode 202612`) and supported both `v` and `V` prefixes in GitHub release update tags.
 
 ## What's new in 2.0.21
 

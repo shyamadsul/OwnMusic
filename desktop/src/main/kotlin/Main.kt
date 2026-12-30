@@ -34,7 +34,7 @@ import java.io.File
 import java.io.RandomAccessFile
 
 /** The badge, smooth at every size. */
-val Badge: androidx.compose.ui.graphics.ImageBitmap by lazy { org.jetbrains.skia.Image.makeFromEncoded(Desk::class.java.getResourceAsStream("/raw/badge.webp")!!.use { it.readBytes() }).toComposeImageBitmap() }
+val Badge: androidx.compose.ui.graphics.ImageBitmap by lazy { org.jetbrains.skia.Image.makeFromEncoded(Desk::class.java.getResourceAsStream("/raw/badge.png")!!.use { it.readBytes() }).toComposeImageBitmap() }
 object Mark : Painter() { override val intrinsicSize = Size(256f, 256f); override fun DrawScope.onDraw() = drawImage(Badge, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.High) }
 
 /** Rows that are about to come into sight are made ready between two pictures. Compose leaves this place empty on a computer, and a whole shelf would be built within the picture that first shows it. */
