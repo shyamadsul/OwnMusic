@@ -1,0 +1,52 @@
+name: Android packages for offline signing
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release-*']
+    paths: ['android/**', 'shared/**', 'gradle.properties', '.github/workflows/android-packages.yml', 'packaging/sound.sh']
+permissions:
+  contents: read
+concurrency:
+  group: android-packages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
+      - name: Build native audio tools for both ARM targets
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          for arch in arm64 arm; do
+            abi=arm64-v8a
+            if [ "$arch" = arm ]; then abi=armeabi-v7a; fi
+            bash packaging/sound.sh android-$arch android/src/main/jniLibs/$abi/libffmpeg.so "$RUNNER_TEMP/native"
+          done
+      - name: Build and check both unsigned packages
+        run: |
+          set -euo pipefail
+          bash gradlew --no-daemon --max-workers=2 :android:assemblePhoneRelease :android:assembleTvRelease
+          mkdir unsigned
+          for device in phone tv; do
+            apk=(android/build/outputs/apk/$device/release/*-unsigned.apk)
+            test "${#apk[@]}" = 1
+            for abi in arm64-v8a armeabi-v7a; do
+              unzip -Z1 "$apk" | grep -Fx "lib/$abi/libffmpeg.so"
+            done
+            cp "$apk" "unsigned/$device-unsigned.apk"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-unsigned
+          path: unsigned/*.apk
+          if-no-files-found: error

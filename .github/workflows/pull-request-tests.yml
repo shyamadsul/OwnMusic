@@ -1,0 +1,47 @@
+name: Pull request tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    name: Android ${{ matrix.device }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [Phone, Tv]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install audio test dependency
+        run: sudo apt-get update -q && sudo apt-get install -y ffmpeg
+      - name: Install Android SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
+      - name: Compile and run unit tests
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: bash gradlew --no-daemon --max-workers=2 :android:assemble${DEVICE}Debug :android:test${DEVICE}DebugUnitTest
+  desktop:
+    name: Desktop sound and equaliser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bash gradlew --no-daemon --max-workers=2 -Pdesktop :desktop:test --tests app.bbmplay.SoundTest --tests app.bbmplay.SettingsTest

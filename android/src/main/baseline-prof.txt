@@ -1,0 +1,3 @@
+# Compiled before the first start, so that the app opens and scrolls smoothly from the beginning.
+Lapp/bbmplay/**;
+HSPLapp/bbmplay/**->**(**)**

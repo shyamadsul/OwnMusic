@@ -5,6 +5,8 @@ local.properties
 keystore/
 *.jks
 *.apk
+*.idsig
+desktop.ini
 .idea/
 __pycache__/
 # Built by the workflow from packaging/sound.sh

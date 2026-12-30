@@ -2,22 +2,22 @@
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
 Android phones and tablets · Android TV · Windows 10 and 11 · Linux<br>
-Version 2.0.21 · Developed by Aakash Sharma</p>
+Version 2.0.21 · Developed by Shyam Adsul</p>
 
 ## Download 1-wave 2.0.21
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (Android 8 or newer) | [1-wave-2.0.21-Android.apk](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Android.apk) |
-| Android TV, Google TV, Fire TV | [1-wave-2.0.21-Android-TV.apk](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Android-TV.apk) |
-| Windows 10 and 11 (Intel, AMD) | [1-wave-2.0.21-Windows-x64-Setup.exe](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Setup.exe) |
-| Windows 11 on Snapdragon | [1-wave-2.0.21-Windows-ARM64-Setup.exe](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Setup.exe) |
-| Windows 10 and 11 (Intel, AMD), no install | [1-wave-2.0.21-Windows-x64-Portable.zip](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Portable.zip) |
-| Windows 11 on Snapdragon, no install | [1-wave-2.0.21-Windows-ARM64-Portable.zip](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Portable.zip) |
-| Ubuntu, Debian, Mint, Zorin | [1-wave-2.0.21-Linux-x86_64.deb](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.deb) |
-| Any other Linux | [1-wave-2.0.21-Linux-x86_64.AppImage](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.AppImage) |
+| Android phone or tablet (Android 8 or newer) | [1-wave-2.0.21-Android.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Android.apk) |
+| Android TV, Google TV, Fire TV | [1-wave-2.0.21-Android-TV.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Android-TV.apk) |
+| Windows 10 and 11 (Intel, AMD) | [1-wave-2.0.21-Windows-x64-Setup.exe](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Setup.exe) |
+| Windows 11 on Snapdragon | [1-wave-2.0.21-Windows-ARM64-Setup.exe](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Setup.exe) |
+| Windows 10 and 11 (Intel, AMD), no install | [1-wave-2.0.21-Windows-x64-Portable.zip](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Portable.zip) |
+| Windows 11 on Snapdragon, no install | [1-wave-2.0.21-Windows-ARM64-Portable.zip](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Portable.zip) |
+| Ubuntu, Debian, Mint, Zorin | [1-wave-2.0.21-Linux-x86_64.deb](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.deb) |
+| Any other Linux | [1-wave-2.0.21-Linux-x86_64.AppImage](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.AppImage) |
 
-All releases: https://github.com/xskysharma/1-wave/releases
+All releases: https://github.com/shyamadsul/OwnMusic/releases
 
 ## The interface
 
@@ -120,4 +120,4 @@ Skipped parts come from [SponsorBlock](https://sponsor.ajay.app), whose data is 
 
 Licence: [GPL-3.0](LICENSE). The licences of the building blocks are in [licences/LICENCES.txt](licences/LICENCES.txt).
 
-Made by **Aakash Sharma** · [@xskysharma on X](https://x.com/xskysharma)
+Made by **Shyam Adsul** · [shyamadsul/OwnMusic](https://github.com/shyamadsul/OwnMusic)
