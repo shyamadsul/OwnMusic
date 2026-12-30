@@ -1,0 +1,123 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="packaging/logo/1-wave-premium-dark.svg"><img src="packaging/logo/1-wave-premium.svg" width="260" alt="1-wave Premium"></picture></p>
+
+<p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
+Android phones and tablets · Android TV · Windows 10 and 11 · Linux<br>
+Version 2.0.21 · Developed by Aakash Sharma</p>
+
+## Download 1-wave 2.0.21
+
+| Device | File |
+| --- | --- |
+| Android phone or tablet (Android 8 or newer) | [1-wave-2.0.21-Android.apk](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Android.apk) |
+| Android TV, Google TV, Fire TV | [1-wave-2.0.21-Android-TV.apk](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Android-TV.apk) |
+| Windows 10 and 11 (Intel, AMD) | [1-wave-2.0.21-Windows-x64-Setup.exe](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Setup.exe) |
+| Windows 11 on Snapdragon | [1-wave-2.0.21-Windows-ARM64-Setup.exe](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Setup.exe) |
+| Windows 10 and 11 (Intel, AMD), no install | [1-wave-2.0.21-Windows-x64-Portable.zip](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Portable.zip) |
+| Windows 11 on Snapdragon, no install | [1-wave-2.0.21-Windows-ARM64-Portable.zip](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Portable.zip) |
+| Ubuntu, Debian, Mint, Zorin | [1-wave-2.0.21-Linux-x86_64.deb](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.deb) |
+| Any other Linux | [1-wave-2.0.21-Linux-x86_64.AppImage](https://github.com/xskysharma/1-wave/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.AppImage) |
+
+All releases: https://github.com/xskysharma/1-wave/releases
+
+## The interface
+
+Frosted glass, soft colour that follows your music, and one calm design on every screen.
+
+### 1-wave 2.0.17 on Android
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Home Good afternoon Top artists</strong><br><br><img src="docs/images/11780_0_owp4.jpg" width="100%" alt="1-wave 2.0.17 Android Home Good afternoon Top artists"></td>
+<td width="50%" valign="top" align="center"><strong>Player Tera Mera Viah</strong><br><br><img src="docs/images/11781_2_8erz.jpg" width="100%" alt="1-wave 2.0.17 Android player Tera Mera Viah"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Search Play it again</strong><br><br><img src="docs/images/11782_1_2k96.jpg" width="100%" alt="1-wave 2.0.17 Android Search Play it again"></td>
+<td width="50%" valign="top" align="center"><strong>Controls Night 5%</strong><br><br><img src="docs/images/android-controls-2011.jpg" width="100%" alt="1-wave 2.0.11 Android Controls Night 5%"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>About Version 2.0.17</strong><br><br><img src="docs/images/11783_3_zn68.jpg" width="100%" alt="1-wave 2.0.17 Android About Version 2.0.17"></td>
+<td width="50%" valign="top" align="center"></td>
+</tr>
+</table>
+
+### 1-wave 2.0.21 on Windows and Linux
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Home · 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185523.png" width="100%" alt="1-wave 2.0.21 desktop Home"></td>
+<td width="50%" valign="top" align="center"><strong>Search · 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185539.png" width="100%" alt="1-wave 2.0.21 desktop Search"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Lyrics · 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185622.png" width="100%" alt="1-wave 2.0.21 desktop Lyrics"></td>
+<td width="50%" valign="top" align="center"><strong>Settings · 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185639.png" width="100%" alt="1-wave 2.0.21 desktop Settings"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>About Version 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185650.png" width="100%" alt="1-wave 2.0.21 desktop About Version 2.0.21"></td>
+<td width="50%" valign="top" align="center"></td>
+</tr>
+</table>
+
+## What's new in 2.0.21
+
+- **Readable everywhere.** Controls, Up next, Studio and the player's menus showed white text on white cards in the Light, Cream and Mist themes. They are clear again on every system.
+- **Player.** Slimmer glass pills on phones, a dislike button on Windows and Linux, and a title bar that matches the player.
+
+## What's new in 2.0.20
+
+A new look on every device, player buttons within thumb reach, tidier playlists, and music that keeps going when a source is slow. Install the matching version over your existing app to keep your library. On Windows, close 1-wave before running the installer.
+
+- **New look.** One clear glass bar at the bottom of every page, the Cream and Mist themes, ten accent colours, five new fonts, a new phone Home and Explore, and glossy greeting, like and dislike faces.
+- **Player.** Every button at the bottom, also on flip phones and foldables, a larger volume control, speed presets with Reset, Automix, repeating a part of a song, and lyrics translation and cards.
+- **Playlists and library.** Playlist folders in a grid or list with delete and selection, copies combined, long queues that are easy to search and rearrange, import from five services, free FLAC albums and classical recordings, and a clearer In numbers.
+- **Windows, Linux and TV.** A calmer, more colourful layout, a Now playing panel you can close, a sidebar that can shrink, and a remote that reaches everything.
+- **Steadier.** Songs reconnect by themselves and start sooner, error 400 in some countries is fixed, lyrics arrive faster, and Settings are sorted into categories with search. The Android widget is redesigned and resizable.
+
+## Music from everywhere
+
+- Songs, albums, artists, playlists, charts, new releases and moods from YouTube Music
+- Lossless concerts in FLAC, many in 24-bit, from the Internet Archive
+- Free albums in FLAC under Creative Commons licences, and free classical recordings from Wikimedia Commons, each with its licence and maker
+- 50,000 radio stations, some of them lossless
+- Music files on your device, and your own Navidrome or Subsonic server
+- Playlists and liked songs brought over from Spotify, Apple Music and YouTube Music with the file each service gives its users, and public playlists by link from YouTube Music, Deezer, Tidal, JioSaavn and Gaana. No password needed; unsure matches are shown for checking
+
+## Sound
+
+- Studio with a ten-band equaliser, a parametric one, bass, clarity, width and room
+- Measured corrections for 8,800 headphones
+- No gap between songs, or a crossfade of up to 12 seconds
+- Even loudness, and an untouched path for lossless files
+- Exact USB DAC output on Android 14 or later
+- Slowed, sped up, higher or lower, 8D, and a sing-along mode
+
+## Yours
+
+- One floating search for songs, pages and your own library, on every device
+- Lyrics that follow the voice, with a search for every line
+- Endless stations, sleep timer, downloads with cover and lyrics inside the file
+- Android Auto, widget, small floating player, voice search
+- Automix that joins songs beat on beat, and a part of a song repeated for practice
+- Lyrics translated line by line, in Latin letters for many scripts, or shared as a picture
+- Liked songs downloaded by themselves, talking in music videos skipped (can be turned off), optional ListenBrainz history, HTTP and SOCKS5 proxy
+- Updates from inside the app, each checked before it is installed
+
+## What to know
+
+- YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
+- The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
+- This is the app that was called BBM-play. It installs over the old version, and your library stays.
+
+## Build it yourself
+
+JDK 21 and, for Android, the Android SDK.
+
+```bash
+./gradlew :android:assemblePhoneRelease :android:assembleTvRelease
+./gradlew -Pdesktop :desktop:run
+```
+
+Skipped parts come from [SponsorBlock](https://sponsor.ajay.app), whose data is under CC BY-NC-SA 4.0.
+
+Licence: [GPL-3.0](LICENSE). The licences of the building blocks are in [licences/LICENCES.txt](licences/LICENCES.txt).
+
+Made by **Aakash Sharma** · [@xskysharma on X](https://x.com/xskysharma)
