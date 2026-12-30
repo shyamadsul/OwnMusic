@@ -1,4 +1,4 @@
-# Security policy for 1-wave
+# Security policy for OwnMusic
 
 ## Report a vulnerability privately
 

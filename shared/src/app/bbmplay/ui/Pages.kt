@@ -192,11 +192,11 @@ internal fun exportMenu(app: Bbm, name: String, songs: List<Track>): Menu.Quick 
                 }
             }
             val safe = name.filter { it.isLetterOrDigit() || it in " -_" }.take(70).trim()
-            app.platform.saveText("1-wave " + safe + "." + ext, content) { app.say(if (it) "Playlist saved" else "Not saved") }
+            app.platform.saveText("OwnMusic " + safe + "." + ext, content) { app.say(if (it) "Playlist saved" else "Not saved") }
         }
     }
     return Menu.Quick("Export playlist", "Song details only", acts = listOf(
-        QuickAct(Icons.Rounded.FileDownload, "1-wave playlist", "JSON with YouTube Music IDs") { save("json") },
+        QuickAct(Icons.Rounded.FileDownload, "OwnMusic playlist", "JSON with YouTube Music IDs") { save("json") },
         QuickAct(Icons.Rounded.IosShare, "CSV", "For spreadsheets and transfer tools") { save("csv") },
         QuickAct(Icons.AutoMirrored.Rounded.QueueMusic, "Text", "One artist and song per line") { save("txt") }
     ))

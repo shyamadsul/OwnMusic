@@ -62,10 +62,10 @@ internal fun AppVolume(modifier: Modifier = Modifier) {
     val device = when (LocalForm.current) { Form.Tv -> "TV"; Form.Desk -> "computer"; else -> "device" }
     Column(modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column { T("Volume", Type.item)
-            T(if (data.sound.exact) "Exact USB output is on. Set the volume on your DAC." else "Changes 1-wave only. Your $device volume stays the same.", Type.small.copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = p.soft, lines = 3) }
+            T(if (data.sound.exact) "Exact USB output is on. Set the volume on your DAC." else "Changes OwnMusic only. Your $device volume stays the same.", Type.small.copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = p.soft, lines = 3) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Key("−", "Volume down $much percent", -by)
-            FatSlide(v, "1-wave volume", if (percent == 0) "Muted" else "$percent%", if (percent == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, Modifier.weight(1f)) { set((it * 100).roundToInt()) }
+            FatSlide(v, "OwnMusic volume", if (percent == 0) "Muted" else "$percent%", if (percent == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, Modifier.weight(1f)) { set((it * 100).roundToInt()) }
             Key("+", "Volume up $much percent", by)
         }
         if (!data.sound.exact) Presets(listOf((if (percent == 0) "Unmute" else "Mute") to (percent == 0), "Night" to (percent == 5), "Half" to (percent == 50), "Full" to (percent == 100))) { when (it) { 0 -> app.player.mute(); 1 -> set(5); 2 -> set(50); else -> set(100) } }

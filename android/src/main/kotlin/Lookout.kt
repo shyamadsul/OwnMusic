@@ -25,11 +25,11 @@ class Lookout : JobService() {
     }
 }
 
-/** Hands the checked file to Android's own installer. Once 1-wave has installed itself this way, Android 12 and later need not ask again. */
+/** Hands the checked file to Android's own installer. Once OwnMusic has installed itself this way, Android 12 and later need not ask again. */
 object Installer {
     fun start(c: Context, file: File) { val i = c.packageManager.packageInstaller; val s = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL); s.setAppPackageName(c.packageName); s.setSize(file.length()); if (Build.VERSION.SDK_INT >= 31) s.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         i.mySessions.forEach { runCatching { i.abandonSession(it.sessionId) } }; val id = i.createSession(s)
-        try { i.openSession(id).use { x -> x.openWrite("1-wave", 0, file.length()).use { o -> file.inputStream().use { it.copyTo(o, 1 shl 16) }; runCatching { x.fsync(o) } }
+        try { i.openSession(id).use { x -> x.openWrite("OwnMusic", 0, file.length()).use { o -> file.inputStream().use { it.copyTo(o, 1 shl 16) }; runCatching { x.fsync(o) } }
             // The answer is written into this intent by the system, so it has to be open to change; it names its one receiver.
             x.commit(PendingIntent.getBroadcast(c, id, Intent(c, Installed::class.java).setAction(DONE).putExtra("file", file.path), PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0).intentSender) } } catch (e: Exception) { runCatching { i.abandonSession(id) }; throw e } }
     /** The older way: the system's window opens the file. */
@@ -40,7 +40,7 @@ object Installer {
 /** What the system says about it: a question for the user, a refusal, or the new version itself waking up. */
 class Installed : BroadcastReceiver() {
     @Suppress("DEPRECATION") override fun onReceive(c: Context, i: Intent) { val app = (c.applicationContext as BbmApplication).bbm; val droid = (c.applicationContext as BbmApplication).droid
-        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) return Lookout.tell(c, "1-wave is now ${BuildConfig.VERSION_NAME}", "Everything of yours is where it was. Touch to open", false)
+        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) return Lookout.tell(c, "OwnMusic is now ${BuildConfig.VERSION_NAME}", "Everything of yours is where it was. Touch to open", false)
         if (i.action != Installer.DONE) return; val file = i.getStringExtra("file")?.let(::File)
         when (val s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> { val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT); app.updates.over(null); if (ask == null || runCatching { (droid.activity ?: c).startActivity(if (droid.activity == null) ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else ask) }.isFailure) file?.let { Installer.window(c, it) } }

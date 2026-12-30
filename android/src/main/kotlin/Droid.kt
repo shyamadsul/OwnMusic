@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
         val back = act("prev", R.drawable.ic_prev, "Previous"); val heart = act("like", if (loved) R.drawable.car_heart else R.drawable.ic_heart, if (loved) "Remove from liked songs" else "Like"); val hands = listOf(act("play", if (on) R.drawable.ic_pause else R.drawable.ic_play, if (on) "Pause" else "Play"), act("next", R.drawable.ic_next, "Next")); val acts = if (t == null || t.live) listOf(back) + hands else if (room > 3) listOf(back) + hands + heart else listOf(heart) + hands
         return android.app.PictureInPictureParams.Builder().setAspectRatio(when (app.library.data.value.settings.floatShape) { 1 -> android.util.Rational(16, 9); 2 -> android.util.Rational(3, 4); else -> android.util.Rational(1, 1) }).setSourceRectHint(app.coverAt?.takeIf { app.nav.open && app.library.data.value.settings.floatShape == 0 && app.nav.side != "lyrics" && app.nav.side != "queue" }?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) }).setActions(acts)
             .apply { if (Build.VERSION.SDK_INT >= 31) { setAutoEnterEnabled(on && app.library.data.value.settings.autoFloat); /* Only the plain cover may be stretched; words fade over instead. */ setSeamlessResizeEnabled(app.library.data.value.settings.floatShape == 0) }; if (Build.VERSION.SDK_INT >= 33 && t != null) { setTitle(t.title); setSubtitle(t.artist) } }.build() }
-    fun float(asked: Boolean = true) { runCatching { enterPictureInPictureMode(shape()) }.onSuccess { if (!it && asked) { app.say("Allow picture in picture for 1-wave in Android's settings")
+    fun float(asked: Boolean = true) { runCatching { enterPictureInPictureMode(shape()) }.onSuccess { if (!it && asked) { app.say("Allow picture in picture for OwnMusic in Android's settings")
         @Suppress("DEPRECATION") runCatching { if (getSystemService(android.app.AppOpsManager::class.java).checkOpNoThrow(android.app.AppOpsManager.OPSTR_PICTURE_IN_PICTURE, applicationInfo.uid, packageName) != android.app.AppOpsManager.MODE_ALLOWED) startActivity(Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", android.net.Uri.parse("package:$packageName"))) } } }.onFailure { if (asked) app.say("This device has no floating windows") } }
     /** A file picker of our own is no farewell: the player doesn't float over it. */
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION") override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) { intent.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION); super.startActivityForResult(intent, requestCode, options) }
@@ -252,7 +252,7 @@ class Droid(private val c: Context) : Platform, CarOptions {
     override fun sharePicture(name: String, picture: androidx.compose.ui.graphics.ImageBitmap, done: (Boolean) -> Unit) = done(runCatching { val d = File(c.cacheDir, "share").apply { mkdirs() }; d.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 3_600_000L) it.delete() }
         val f = File(d, name); f.outputStream().use { picture.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; val u = FileProvider.getUriForFile(c, "${c.packageName}.files", f)
         go(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newUri(c.contentResolver, name, u) }, "Share lyrics")) }.getOrDefault(false))
-    override fun copy(text: String) { c.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("1-wave", text)) }
+    override fun copy(text: String) { c.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("OwnMusic", text)) }
     override fun pickText(done: (String) -> Unit) { activity?.open(done) }
     override fun pickFile(done: (Picked) -> Unit) { activity?.openFile(done) }
     override fun saveText(name: String, text: String, done: (Boolean) -> Unit) { activity?.write(name, text, done) }
@@ -260,7 +260,7 @@ class Droid(private val c: Context) : Platform, CarOptions {
     override val floats = !BuildConfig.TV && c.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
     override fun float() { activity?.float() }
     override val locks = !BuildConfig.TV; override val lockAllowed get() = BuildConfig.TV || android.provider.Settings.canDrawOverlays(c)
-    override fun allowLock() { if (!go(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))) && !go(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))) (c as BbmApplication).bbm.say("Open Android's settings, 1-wave, Display over other apps") }
+    override fun allowLock() { if (!go(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))) && !go(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))) (c as BbmApplication).bbm.say("Open Android's settings, OwnMusic, Display over other apps") }
     private val badgeImg by lazy { android.graphics.BitmapFactory.decodeResource(c.resources, R.raw.badge).apply { setHasMipMap(true) }.asImageBitmap() }
     override fun badge() = badgeImg
     override fun hasArt(t: Track): Boolean { val a = t.art ?: return false; if (!a.startsWith("content:")) return true; return runCatching { if (Build.VERSION.SDK_INT >= 29) c.contentResolver.loadThumbnail(Uri.parse(a), android.util.Size(64, 64), null).recycle() else c.contentResolver.openInputStream(Uri.parse(a))!!.close() }.isSuccess }
@@ -370,6 +370,6 @@ class Droid(private val c: Context) : Platform, CarOptions {
     override fun updateFile(names: List<String>) = names.firstOrNull { it.endsWith(".apk") && ("Android-TV" in it) == BuildConfig.TV }
     override fun install(file: File) { Lookout.quiet(c); val app = (c as BbmApplication).bbm; app.scope.launch { if (withContext(Dispatchers.IO) { runCatching { Installer.start(c, file) } }.isFailure) { app.updates.over(null); if (!Installer.window(c, file)) app.updates.over("Android's installer didn't open") } } }
     override val front get() = activity?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) == true
-    override fun updateReady(version: String) = Lookout.tell(c, "1-wave $version is ready", "Downloaded and checked. Touch to install", true)
+    override fun updateReady(version: String) = Lookout.tell(c, "OwnMusic $version is ready", "Downloaded and checked. Touch to install", true)
     override fun licences() = runCatching { c.assets.open("LICENCES.txt").use { it.readBytes().decodeToString() } }.getOrDefault("")
 }

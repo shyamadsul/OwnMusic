@@ -108,7 +108,7 @@ class Widget : AppWidgetProvider() {
         }
         private fun face(app: Bbm): Face {
             val q = app.player.queue.value; val s = app.player.state.value; val d = app.library.data.value
-            val t = q.current ?: return Face("1-wave", if (d.recent.isEmpty()) "Your music, one tap away" else "Tap to continue", song = false)
+            val t = q.current ?: return Face("OwnMusic", if (d.recent.isEmpty()) "Your music, one tap away" else "Tap to continue", song = false)
             val length = app.player.durationMs.takeIf { it > 0 } ?: (t.seconds * 1000L)
             return Face(t.title, s.error ?: t.artist, q.upNext.firstOrNull()?.title, live = t.live, playing = s.playing, waiting = s.waiting, liked = d.liked.any { it.id == t.id },
                 mix = q.shuffled, again = q.repeat, at = app.player.positionMs.coerceIn(0, length.coerceAtLeast(0)), length = length)

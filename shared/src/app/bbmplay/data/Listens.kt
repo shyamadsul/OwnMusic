@@ -43,7 +43,7 @@ class Listens(private val dir: File, private val token: () -> String?, private v
     private fun of(t: Track, at: Long): Listen? { val a = t.artists.joinToString(", ") { it.name }.trim(); return if (t.live || t.title.isBlank() || a.isBlank()) null else Listen(at, t.title, a, t.album?.name?.takeIf { it.isNotBlank() && it != "<unknown>" }, t.seconds, t.id.takeIf { t.source == Source.YouTube }) }
     internal fun body(kind: String, l: List<Listen>) = buildJsonObject { put("listen_type", kind); putJsonArray("payload") { for (x in l) addJsonObject { if (kind != "playing_now") put("listened_at", x.at)
         putJsonObject("track_metadata") { put("artist_name", x.artist); put("track_name", x.title); x.album?.let { put("release_name", it) }
-            putJsonObject("additional_info") { put("media_player", "1-wave"); put("submission_client", "1-wave"); put("submission_client_version", version); if (x.seconds > 0) put("duration_ms", x.seconds * 1000L); x.video?.let { put("origin_url", "https://music.youtube.com/watch?v=$it"); put("music_service", "music.youtube.com") } } } } } }.toString()
+            putJsonObject("additional_info") { put("media_player", "OwnMusic"); put("submission_client", "OwnMusic"); put("submission_client_version", version); if (x.seconds > 0) put("duration_ms", x.seconds * 1000L); x.video?.let { put("origin_url", "https://music.youtube.com/watch?v=$it"); put("music_service", "music.youtube.com") } } } } } }.toString()
     companion object {
         const val HOST = "https://api.listenbrainz.org/1/"
         fun root(s: String): String { val t = s.trim().ifEmpty { return HOST }.let { if ("://" in it) it else "https://$it" }.trimEnd('/'); return if (t.endsWith("/1")) "$t/" else "$t/1/" }

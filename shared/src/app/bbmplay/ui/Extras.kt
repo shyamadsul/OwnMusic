@@ -119,7 +119,7 @@ fun lyricCard(lines: List<String>, title: String, artist: String, cover: Painter
         var body = set(); while (big > 34f && tall(body) > foot - top) { big -= 4f; body = set() }
         clipRect(0f, top - 10, w, foot + 14) { var at = top + ((foot - top - tall(body)) / 2).coerceAtLeast(0f); body.forEach { drawText(it, topLeft = Offset(edge, at)); at += it.size.height + big * 0.36f } }
         val m = 62; clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset(edge, h - edge - m), Size(m.toFloat(), m.toFloat())), CornerRadius(17f))) }) { drawImage(badge, dstOffset = IntOffset(edge.toInt(), (h - edge - m).toInt()), dstSize = IntSize(m, m), filterQuality = FilterQuality.High) }
-        val name = text("1-wave", 34f, 700, 400f, 1); drawText(name, Color.White.copy(0.92f), Offset(edge + m + 20, h - edge - m + (m - name.size.height) / 2f)) }
+        val name = text("OwnMusic", 34f, 700, 400f, 1); drawText(name, Color.White.copy(0.92f), Offset(edge + m + 20, h - edge - m + (m - name.size.height) / 2f)) }
     return out }
 
 data class CardSheet(val t: Track, val l: Lyrics, val at: Int) : OwnSheet { @Composable override fun ColumnScope.Body(close: () -> Unit) { val app = LocalApp.current; val p = paint; val ctx = LocalPlatformContext.current; val all = remember(l) { l.lines.map { it.text.trim() }.filter { it.isNotEmpty() } }
@@ -132,7 +132,7 @@ data class CardSheet(val t: Track, val l: Lyrics, val at: Int) : OwnSheet { @Com
         val st = rememberScrollState(); var place by remember { mutableIntStateOf(-1) }; LaunchedEffect(place) { if (place >= 0) st.scrollTo(place) }
         Column(Modifier.weight(1f, false).heightIn(max = 210.dp).verticalScroll(st).padding(horizontal = 14.dp)) { all.forEachIndexed { i, x -> val on = i in from..to
             Row(Modifier.fillMaxWidth().then(if (i == first) Modifier.placed { if (place < 0) place = (it - 40).coerceAtLeast(0) } else Modifier).tap(RoundedCornerShape(12.dp), sink = 0.99f) { when { from == to && i == from -> {}; i == from -> from++; i == to -> to--; i in from..to -> { from = i; to = i }; i < from && to - i < 8 -> from = i; i > to && i - from < 8 -> to = i; else -> { from = i; to = i } } }.semantics { selected = on }.background(if (on) p.text.copy(0.10f) else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { T(x, Type.body.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), Modifier.weight(1f), if (on) p.text else p.soft, 2); if (on) Ic(Icons.Rounded.Check, 18.dp, p.text) } } }
-        val name = remember(t.id) { "1-wave " + t.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(40).ifEmpty { "lyrics" } + ".png" }
+        val name = remember(t.id) { "OwnMusic " + t.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(40).ifEmpty { "lyrics" } + ".png" }
         Row(Modifier.padding(horizontal = 24.dp).padding(top = 14.dp), Arrangement.spacedBy(12.dp)) { val desk = LocalForm.current == Form.Desk
             if (desk) Pill("Copy", big = true, modifier = Modifier.weight(1f)) { card?.let { app.say(if (app.platform.copyPicture(it)) "Picture copied" else "The picture couldn't be copied") } }
             Pill(if (desk) "Save" else "Share", if (desk) null else Icons.Rounded.IosShare, filled = true, big = true, modifier = Modifier.weight(1f)) { card?.let { c -> app.platform.sharePicture(name, c) { ok -> if (!ok) app.say("The picture couldn't be shared") else if (desk) app.say("Picture saved") }; close() } } } } } }

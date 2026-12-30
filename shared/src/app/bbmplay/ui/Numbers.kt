@@ -124,7 +124,7 @@ internal fun numbersCard(
         clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset(edge, h - edge - m), Size(m.toFloat(), m.toFloat())), CornerRadius(16f))) }) {
             drawImage(badge, dstOffset = IntOffset(edge.toInt(), (h - edge - m).toInt()), dstSize = IntSize(m, m), filterQuality = FilterQuality.High)
         }
-        drawText(txt("1-wave", 34f, 700, 320f), Color.White.copy(0.92f), Offset(edge + m + 20f, h - edge - m + 10f))
+        drawText(txt("OwnMusic", 34f, 700, 320f), Color.White.copy(0.92f), Offset(edge + m + 20f, h - edge - m + 10f))
     }
     return out
 }
@@ -145,7 +145,7 @@ fun LookBack() { val app = LocalApp.current; val h by app.library.history.collec
         item { PageTop("In numbers", sub = "Counted on this device, seen by nobody else", end = if (l.plays > 0 && LocalForm.current != Form.Tv) ({
             RoundB(Icons.Rounded.IosShare, "Share summary card", 44.dp, 22.dp) {
                 val pic = runCatching { numbersCard(Spans[span], l, bars, app.platform.badge(), measure, font, p.accent) }.getOrNull()
-                if (pic != null) app.platform.sharePicture("1-wave-${Spans[span].lowercase().replace(' ', '-')}.png", pic) { ok -> if (!ok) app.say("The card couldn't be shared") }
+                if (pic != null) app.platform.sharePicture("OwnMusic-${Spans[span].lowercase().replace(' ', '-')}.png", pic) { ok -> if (!ok) app.say("The card couldn't be shared") }
                 else app.say("Couldn't create summary card")
             }
         }) else null); Spacer(Modifier.height(8.dp)); Segments(Spans, span, Modifier.padding(horizontal = side()).widthIn(max = 460.dp).fillMaxWidth(), 44.dp) { span = it } }

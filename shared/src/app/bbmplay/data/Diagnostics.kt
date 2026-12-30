@@ -24,7 +24,7 @@ object Diagnostics {
     fun snapshot(): List<String> = synchronized(entries) { entries.toList().asReversed() }
 
     fun text(version: String): String = buildString {
-        appendLine("1-wave diagnostics · v$version")
+        appendLine("OwnMusic diagnostics · v$version")
         val lines = snapshot()
         if (lines.isEmpty()) appendLine("(no events recorded yet)")
         else lines.forEach(::appendLine)

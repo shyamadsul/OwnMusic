@@ -17,7 +17,7 @@ import java.time.*
     fun night(system: Boolean) = when (this) { System -> system; Dark, Black -> true; Light, Cream, Mist -> false } }
 /** [file] begins the names of the five weights that travel with the app; without one the device's own font is used. The names are kept in the library file. */
 @Serializable enum class AppFont(val label: String, val about: String, val file: String? = null) {
-    Wave("Figtree", "1-wave's own", "figtree"), Jakarta("Plus Jakarta Sans", "Modern and open", "plusjakartasans"),
+    Wave("Figtree", "OwnMusic's own", "figtree"), Jakarta("Plus Jakarta Sans", "Modern and open", "plusjakartasans"),
     Manrope("Manrope", "Clean and even", "manrope"), DmSans("DM Sans", "Soft and round", "dmsans"),
     Outfit("Outfit", "Bold shapes", "outfit"), Poppins("Poppins", "Hindi letters too", "poppins"),
     Inter("Inter", "Made for screens"), Serif("Literata", "Serif, like a book", "literata"),
@@ -274,8 +274,8 @@ class Library(private val dir: File, private val scope: CoroutineScope) {
     }
 
     // ---- backup
-    @Serializable private data class Backup(val app: String = "1-wave", val made: Long = 0, val library: LibraryData, val plays: List<Play> = emptyList())
-    fun export(): String = json.encodeToString(Backup("1-wave", System.currentTimeMillis(), data.value.copy(downloads = emptyMap(), waiting = emptyList(), queue = emptyList()), history.value))
+    @Serializable private data class Backup(val app: String = "OwnMusic", val made: Long = 0, val library: LibraryData, val plays: List<Play> = emptyList())
+    fun export(): String = json.encodeToString(Backup("OwnMusic", System.currentTimeMillis(), data.value.copy(downloads = emptyMap(), waiting = emptyList(), queue = emptyList()), history.value))
     /** Adds what the backup has and this device lacks; nothing here is taken away. */
     fun import(text: String): Int {
         val b = json.decodeFromString<Backup>(text); val o = b.library

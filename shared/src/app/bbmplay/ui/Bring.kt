@@ -34,7 +34,7 @@ private val Gates = listOf(
         listOf("In Deezer, make the playlist public and copy its link.", "Paste the link above.", "For your favourites, add them all to a playlist first and share that one."), note = "You can make the playlist private again afterwards."),
     Gate("Tidal", Icons.Rounded.LibraryMusic, "Public playlists, by link",
         listOf("In Tidal, make the playlist public and copy its link.", "Paste the link above.", "For your favourites, add them all to a playlist first and share that one."), note = "Tidal gives out no playlist file of its own, and may show only the first songs of a long list."),
-    Gate("Another app or a list", Icons.AutoMirrored.Rounded.QueueMusic, "CSV, 1-wave, M3U or text files, JioSaavn and Gaana links",
+    Gate("Another app or a list", Icons.AutoMirrored.Rounded.QueueMusic, "CSV, OwnMusic, M3U or text files, JioSaavn and Gaana links",
         listOf("Choose a file with one song per line, or a table with titles and artists.", "Or paste lines such as Artist - Title above.")),
 )
 
@@ -79,7 +79,7 @@ fun ImportView(link: String) {
                 } }
             } } } } }
             if (!tv) item { Spacer(Modifier.height(14.dp)); Wide { Grouped(radius = 24.dp) { Toggle("Only my own FLAC files", "Match against the music on this device and leave out everything else", flac, turn) } } }
-            item { Wide { T("1-wave looks up each title and artist in YouTube Music. Nothing is downloaded from the service you come from.", Type.small, Modifier.padding(top = 14.dp), p.soft, 4) } }
+            item { Wide { T("OwnMusic looks up each title and artist in YouTube Music. Nothing is downloaded from the service you come from.", Type.small, Modifier.padding(top = 14.dp), p.soft, 4) } }
         }
     }
 }
@@ -177,7 +177,7 @@ fun ImportSongView(want: Import.Wanted) {
         item { Wide { Buttons {
             Pill(if (s.opened != null) "Open the playlist" else if (likes) "Open Liked songs" else "Open Library", Icons.AutoMirrored.Rounded.QueueMusic, true, true) { app.importer.reset(); app.nav.back(); app.nav.go(if (s.opened != null) Page.OwnList(s.opened) else if (likes) Page.Mine2("liked") else Page.Mine) }
             Pill("Bring more", Icons.Rounded.Add, big = true) { app.importer.reset() }
-            if (missing.isNotEmpty() && LocalForm.current != Form.Tv) Pill("Save the missing ones as a list", Icons.Rounded.FileDownload, big = true) { app.platform.saveText("1-wave not found.csv", PlaylistFiles.csv(missing.map { PlaylistFiles.Item(it.want.title, it.want.artist, it.want.seconds, it.want.video) })) { if (it) app.say("Saved") } }
+            if (missing.isNotEmpty() && LocalForm.current != Form.Tv) Pill("Save the missing ones as a list", Icons.Rounded.FileDownload, big = true) { app.platform.saveText("OwnMusic not found.csv", PlaylistFiles.csv(missing.map { PlaylistFiles.Item(it.want.title, it.want.artist, it.want.seconds, it.want.video) })) { if (it) app.say("Saved") } }
         } } }
         items(missing.size) { i -> Line(missing[i], false) }
     }

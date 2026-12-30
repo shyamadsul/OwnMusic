@@ -289,7 +289,7 @@ private fun WelcomeStrip(pick: () -> Unit, skip: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            T("Welcome to 1-wave", Type.item)
+            T("Welcome to OwnMusic", Type.item)
             T("Pick artists to tune your Home feed", Type.small, color = paint.soft, lines = 2)
         }
         Pill("Skip", onClick = skip)

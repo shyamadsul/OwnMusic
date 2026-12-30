@@ -85,7 +85,7 @@ class Desk(override val dir: File = home(), override val cache: File = cacheHome
     var dock: ((Loading?) -> Unit)? = null; var notes: ((String, String) -> Unit)? = null; private val bar by lazy { runCatching { java.awt.Taskbar.getTaskbar().takeIf { it.isSupported(java.awt.Taskbar.Feature.PROGRESS_VALUE_WINDOW) } }.getOrNull() }
     override fun loading(l: Loading?) { val w = window; if (w != null) bar?.let { b -> runCatching { if (l == null || l.left == 0 && !l.paused) b.setWindowProgressState(w, java.awt.Taskbar.State.OFF) else { b.setWindowProgressState(w, if (l.paused) java.awt.Taskbar.State.PAUSED else java.awt.Taskbar.State.NORMAL); b.setWindowProgressValue(w, (l.share * 100).toInt().coerceIn(0, 100)) } } }; dock?.invoke(l) }
     override fun loaded(last: Track, count: Int) { if (window?.isActive == true) return; val s = if (count > 1) "$count songs are on this computer" else "“${last.title}” is on this computer"
-        if (windows) notes?.invoke("Downloads", s) else Thread { runCatching { ProcessBuilder("notify-send", "-a", "1-wave", "-i", "1-wave", "Downloads", s).start() } }.start() }
+        if (windows) notes?.invoke("Downloads", s) else Thread { runCatching { ProcessBuilder("notify-send", "-a", "OwnMusic", "-i", "1-wave", "Downloads", s).start() } }.start() }
 
     override suspend fun store(song: File, t: Track, codec: String, place: String): String {
         val lyrics = withTimeoutOrNull(8000) { runCatching { LyricsFinder.find(t) }.getOrNull() }

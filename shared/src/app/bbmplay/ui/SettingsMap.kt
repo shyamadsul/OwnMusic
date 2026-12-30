@@ -36,7 +36,7 @@ internal enum class Subject(val id: String, val title: String, val icon: ImageVe
     Car("Car", "In the car", Icons.Rounded.DirectionsCar, "Listening", "Android Auto, Bluetooth and playback", "driving vehicle"),
     Music("Music", "Music", Icons.Rounded.MusicNote, "Library", "Sources and discovery", "songs library"),
     Downloads("Downloads", "Downloads", Icons.Rounded.Download, "Library", "Quality, location and storage", "offline"),
-    Network("Network", "Network", Icons.Rounded.Dns, "Privacy and system", "How 1-wave looks up addresses", "internet connection"),
+    Network("Network", "Network", Icons.Rounded.Dns, "Privacy and system", "How OwnMusic looks up addresses", "internet connection"),
     Backup("Backup", "Backup and privacy", Icons.Rounded.SettingsBackupRestore, "Privacy and system", "Your listening history and data", "safety"),
     App("App", "Updates", Icons.Rounded.SystemUpdateAlt, "Privacy and system", "Version and automatic updates", "upgrade");
 

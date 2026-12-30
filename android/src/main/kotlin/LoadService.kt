@@ -11,7 +11,7 @@ class LoadService : Service() {
     override fun onBind(i: Intent?) = null
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { val app = (application as BbmApplication).bbm
         when (i?.action) { "pause" -> { app.downloads.pauseAll(); app.updates.stop() }; "go" -> app.downloads.retry(); "stop" -> { app.downloads.clear(); app.updates.stop() } }
-        val l = last; runCatching { val n = picture(this, l ?: Loading(1, "1-wave", 0f, 0, false)); if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, n); live = true }
+        val l = last; runCatching { val n = picture(this, l ?: Loading(1, "OwnMusic", 0f, 0, false)); if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, n); live = true }
         if (l == null) { @Suppress("DEPRECATION") stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(id) }
         return START_NOT_STICKY }
     /** Android gives such work some hours a day; what is left goes on when the app is open. */

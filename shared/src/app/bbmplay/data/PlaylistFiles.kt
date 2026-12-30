@@ -19,7 +19,7 @@ object PlaylistFiles {
         require(doc.format == "1-wave/1" && doc.songs.size in 1..LIMIT &&
             doc.songs.all { it.title.isNotBlank() && it.title.length <= 1000 && it.artist.length <= 1000 &&
                 it.seconds >= 0 && (it.video == null || id.matches(it.video)) }) {
-            "Choose a 1-wave playlist with 1 to 10,000 songs"
+            "Choose an OwnMusic playlist with 1 to 10,000 songs"
         }
         return doc
     }

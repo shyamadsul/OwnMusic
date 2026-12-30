@@ -132,7 +132,7 @@ fun main(args: Array<String>) {
             app.player.state.map { it.playing }.distinctUntilChanged()
         }.collectAsState(app.player.state.value.playing)
         val tray = rememberTrayState()
-        val title = q.current?.takeIf { playing }?.let { "${it.title} • ${it.artist}" } ?: "1-wave"; var life by remember { mutableIntStateOf(0) }; val falls = remember { ArrayDeque<Long>() }
+        val title = q.current?.takeIf { playing }?.let { "${it.title} • ${it.artist}" } ?: "OwnMusic"; var life by remember { mutableIntStateOf(0) }; val falls = remember { ArrayDeque<Long>() }
         fun quit() { runCatching { app.player.pause() }; runCatching { app.library.save() }; exitApplication() }; fun front() { shown = true; small = false; st.isMinimized = false; desk.window?.toFront() }
         LaunchedEffect(Unit) { desk.notes = { a, b -> tray.sendNotification(Notification(a, b)) }; snapshotFlow { st.size to st.placement }.collectLatest { (z, p) -> delay(600); if (p == WindowPlacement.Floating && z.isSpecified) { box.putInt("mw", z.width.value.toInt()); box.putInt("mh", z.height.value.toInt()) } } }
         // The large window makes room for the small one, and waits in the taskbar.

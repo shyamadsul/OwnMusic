@@ -116,10 +116,10 @@ internal class AppProxy : java.net.ProxySelector() {
     override fun connectFailed(uri: java.net.URI?, sa: java.net.SocketAddress?, e: IOException?) {}
 }
 
-/** Shared network settings for 1-wave's OkHttp clients. */
+/** Shared network settings for OwnMusic's OkHttp clients. */
 object Net {
     const val BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
-    const val APP = "1-wave"
+    const val APP = "OwnMusic"
     @Volatile var cacheDir: File? = null
     private val way = AppProxy()
     val proxy: ProxyAddress? get() = way.use

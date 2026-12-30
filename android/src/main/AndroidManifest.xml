@@ -28,7 +28,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <application android:name=".BbmApplication" android:label="1-wave" android:icon="@mipmap/ic_launcher" android:banner="@drawable/tv_banner" android:theme="@style/App"
+    <application android:name=".BbmApplication" android:label="OwnMusic" android:icon="@mipmap/ic_launcher" android:banner="@drawable/tv_banner" android:theme="@style/App"
         android:allowBackup="false" android:supportsRtl="true" android:enableOnBackInvokedCallback="true" android:networkSecurityConfig="@xml/network" android:appCategory="audio" tools:targetApi="36">
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/car" />
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_note" />
@@ -49,7 +49,7 @@
         <receiver android:name=".Installed" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
         <service android:name=".LoadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <receiver android:name=".HeadsetKey" android:exported="true"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON" /></intent-filter></receiver>
-        <receiver android:name=".Widget" android:exported="false" android:label="1-wave"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" /></receiver>
+        <receiver android:name=".Widget" android:exported="false" android:label="OwnMusic"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" /></receiver>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" /></provider>
     </application>
 </manifest>
