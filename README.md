@@ -8,14 +8,7 @@ Version 2.0.21 · Developed by Shyam Adsul</p>
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (Android 8 or newer) | [1-wave-2.0.21-Android.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Android.apk) |
-| Android TV, Google TV, Fire TV | [1-wave-2.0.21-Android-TV.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Android-TV.apk) |
-| Windows 10 and 11 (Intel, AMD) | [1-wave-2.0.21-Windows-x64-Setup.exe](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Setup.exe) |
-| Windows 11 on Snapdragon | [1-wave-2.0.21-Windows-ARM64-Setup.exe](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Setup.exe) |
-| Windows 10 and 11 (Intel, AMD), no install | [1-wave-2.0.21-Windows-x64-Portable.zip](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-x64-Portable.zip) |
-| Windows 11 on Snapdragon, no install | [1-wave-2.0.21-Windows-ARM64-Portable.zip](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Windows-ARM64-Portable.zip) |
-| Ubuntu, Debian, Mint, Zorin | [1-wave-2.0.21-Linux-x86_64.deb](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.deb) |
-| Any other Linux | [1-wave-2.0.21-Linux-x86_64.AppImage](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/1-wave-2.0.21-Linux-x86_64.AppImage) |
+| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV2.0.21.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2.0.21/OwnMusicV2.0.21.apk) |
 
 All releases: https://github.com/shyamadsul/OwnMusic/releases
 
