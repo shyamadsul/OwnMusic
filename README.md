@@ -23,20 +23,20 @@ All releases: https://github.com/shyamadsul/OwnMusic/releases
 
 Frosted glass, soft colour that follows your music, and one calm design on every screen.
 
-### 1-wave 2.0.17 on Android
+### 1-wave 2.0.21 on Android
 
 <table>
 <tr>
-<td width="50%" valign="top" align="center"><strong>Home Good afternoon Top artists</strong><br><br><img src="docs/images/11780_0_owp4.jpg" width="100%" alt="1-wave 2.0.17 Android Home Good afternoon Top artists"></td>
+<td width="50%" valign="top" align="center"><strong>Home · 2.0.21</strong><br><br><img src="docs/images/android-home-2021.png" width="100%" alt="1-wave 2.0.21 Android Home"></td>
+<td width="50%" valign="top" align="center"><strong>Settings · 2.0.21</strong><br><br><img src="docs/images/android-settings-2021.png" width="100%" alt="1-wave 2.0.21 Android Settings"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Sound &amp; Bass (0–5) · 2.0.21</strong><br><br><img src="docs/images/android-sound-bass-2021.png" width="100%" alt="1-wave 2.0.21 Android Sound and Bass slider"></td>
+<td width="50%" valign="top" align="center"><strong>About · 2.0.21</strong><br><br><img src="docs/images/android-about-2021.png" width="100%" alt="1-wave 2.0.21 Android About Version 2.0.21"></td>
+</tr>
+<tr>
 <td width="50%" valign="top" align="center"><strong>Player Tera Mera Viah</strong><br><br><img src="docs/images/11781_2_8erz.jpg" width="100%" alt="1-wave 2.0.17 Android player Tera Mera Viah"></td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center"><strong>Search Play it again</strong><br><br><img src="docs/images/11782_1_2k96.jpg" width="100%" alt="1-wave 2.0.17 Android Search Play it again"></td>
 <td width="50%" valign="top" align="center"><strong>Controls Night 5%</strong><br><br><img src="docs/images/android-controls-2011.jpg" width="100%" alt="1-wave 2.0.11 Android Controls Night 5%"></td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center"><strong>About Version 2.0.17</strong><br><br><img src="docs/images/11783_3_zn68.jpg" width="100%" alt="1-wave 2.0.17 Android About Version 2.0.17"></td>
-<td width="50%" valign="top" align="center"></td>
 </tr>
 </table>
 
@@ -50,10 +50,6 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 <tr>
 <td width="50%" valign="top" align="center"><strong>Lyrics · 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185622.png" width="100%" alt="1-wave 2.0.21 desktop Lyrics"></td>
 <td width="50%" valign="top" align="center"><strong>Settings · 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185639.png" width="100%" alt="1-wave 2.0.21 desktop Settings"></td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center"><strong>About Version 2.0.21</strong><br><br><img src="docs/images/Screenshot_2026-12-30_185650.png" width="100%" alt="1-wave 2.0.21 desktop About Version 2.0.21"></td>
-<td width="50%" valign="top" align="center"></td>
 </tr>
 </table>
 
@@ -120,4 +116,4 @@ Skipped parts come from [SponsorBlock](https://sponsor.ajay.app), whose data is 
 
 Licence: [GPL-3.0](LICENSE). The licences of the building blocks are in [licences/LICENCES.txt](licences/LICENCES.txt).
 
-Made by **Shyam Adsul** · [shyamadsul/OwnMusic](https://github.com/shyamadsul/OwnMusic)
+Made by **Shyam Adsul** · [@shyamadsul on GitHub](https://github.com/shyamadsul)
