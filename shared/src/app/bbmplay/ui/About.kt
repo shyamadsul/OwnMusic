@@ -20,7 +20,7 @@ import kotlinx.coroutines.*
 import kotlin.math.*
 
 const val MAKER = "Shyam Adsul"
-const val HANDLE = "xskysharma"
+const val HANDLE = "shyamadsul"
 const val GITHUB = "shyamadsul"
 
 /** The first row of the settings: what this is and who made it. */
