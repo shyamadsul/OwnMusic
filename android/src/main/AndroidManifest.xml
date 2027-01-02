@@ -20,6 +20,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <queries>
         <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.mmi.maps" />
+        <package android:name="com.mappls.maps" />
+        <package android:name="com.mappls.auto" />
         <provider android:authorities="androidx.car.app.connection" />
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>

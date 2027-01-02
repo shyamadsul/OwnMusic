@@ -73,6 +73,7 @@ class PlayService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate(); (application as BbmApplication).service = this; setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_note) }); begin() }
     private var buttons: Job? = null
+    private var librarySync: Job? = null
     private fun begin() { if (session != null) return
         val tree = Tree()
         session = MediaLibrarySession.Builder(this, SessionPlayer(app, tree::start), tree).setBitmapLoader(CacheBitmapLoader(Covers(this, app))).setSessionActivity(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra("player", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
@@ -81,6 +82,22 @@ class PlayService : MediaLibraryService() {
             fun b(icon: Int, name: String, cmd: SessionCommand, pic: Int = 0) = CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(cmd).apply { if (pic != 0) setCustomIconResId(pic) }.build()
             session?.setMediaButtonPreferences(ImmutableList.copyOf(listOfNotNull(b(if (on == true) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED, if (on == true) "Remove from liked songs" else "Like", LIKE), if (live == true) null else b(CommandButton.ICON_RADIO, "More like this", STATION),
                 b(if (mix == true) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF, if (mix == true) "Shuffle is on" else "Shuffle", MIX), b(when (again) { Repeat.One -> CommandButton.ICON_REPEAT_ONE; Repeat.All -> CommandButton.ICON_REPEAT_ALL; else -> CommandButton.ICON_REPEAT_OFF }, "Repeat", AGAIN), b(CommandButton.ICON_UNDEFINED, "Sound: ${sound ?: "own"}", SOUND, R.drawable.car_sound)))) } }
+        // Live car library sync: debounce changes while a car host is connected so new likes, downloads and playlists appear automatically.
+        librarySync = app.scope.launch {
+            app.library.data.map { d ->
+                listOf(
+                    d.liked.size, d.downloads.size, d.recent.firstOrNull()?.id,
+                    d.playlists.map { it.id to it.tracks.size }, d.saved.size,
+                    d.settings.carBrowseStyle, d.settings.carSmartFolders, d.settings.carShowBass,
+                    d.settings.carPinnedIds, d.settings.carOfflineOnly, d.settings.carLiveSync,
+                )
+            }.distinctUntilChanged().drop(1).collectLatest {
+                if (app.library.data.value.settings.carLiveSync && carHosts.isNotEmpty()) {
+                    delay(700L)
+                    refreshCarTree()
+                }
+            }
+        }
     }
     override fun onGetSession(c: MediaSession.ControllerInfo): MediaLibrarySession? { begin(); return session }
     /** A television doesn't call the service back by itself. */
@@ -106,7 +123,7 @@ class PlayService : MediaLibraryService() {
         s.notifyChildrenChanged("lists", 20 + d.playlists.size + d.saved.size, null)
         s.notifyChildrenChanged("sound", app.sounds().size + 6, null)
     }
-    fun end() { buttons?.cancel(); if (carHosts.isNotEmpty()) { carHosts.clear(); (application as BbmApplication).car.controller(false) }; session?.let { session = null; if (isSessionAdded(it)) removeSession(it); it.player.release(); it.release() } }
+    fun end() { buttons?.cancel(); librarySync?.cancel(); librarySync = null; if (carHosts.isNotEmpty()) { carHosts.clear(); (application as BbmApplication).car.controller(false) }; session?.let { session = null; if (isSessionAdded(it)) removeSession(it); it.player.release(); it.release() } }
     override fun onTaskRemoved(i: Intent?) { val a = application as BbmApplication; if (BuildConfig.TV) a.curtain.fall() else if (!app.player.state.value.playing) a.hush(); app.library.save() }
     override fun onDestroy() { end(); (application as BbmApplication).let { if (it.service === this) it.service = null }; super.onDestroy() }
 
@@ -134,14 +151,19 @@ class PlayService : MediaLibraryService() {
         private fun act(id: String, name: String, icon: Int, sub: String? = null, group: String? = null) = MediaItem.Builder().setMediaId(id).setMediaMetadata(MediaMetadata.Builder().setTitle(name).setArtist(sub).setSubtitle(sub).setArtworkUri(pic(icon)).setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).setExtras(look(group)).build()).build()
         private fun song(t: Track, from: String, group: String? = null) = SessionPlayer.item(app, t, "$from\n").let { x -> if (group == null) x else x.buildUpon().setMediaMetadata(x.mediaMetadata.buildUpon().setExtras(look(group)).build()).build() }
         /** Four tabs, as many as every car shows; all rows large enough for the road. */
+        private fun isOfflineTrack(t: Track, d: LibraryData) = t.source == Source.File || t.id in d.downloads
+        private fun offlineFilter(tracks: List<Track>, d: LibraryData) = if (d.settings.carOfflineOnly) tracks.filter { isOfflineTrack(it, d) } else tracks
         private suspend fun list(id: String): List<MediaItem> {
             val d = app.library.data.value
             val x = d.settings
+            val offline = x.carOfflineOnly
             val homeFolders = when (x.carBrowseStyle) { 1 -> 1; 2 -> 2; else -> 2 }
             val homeSongs = when (x.carBrowseStyle) { 1 -> 1; 2 -> 2; else -> 2 }
             val listFolders = when (x.carBrowseStyle) { 1 -> 1; 2 -> 2; else -> 2 }
             val listSongs = when (x.carBrowseStyle) { 1 -> 1; 2 -> 2; else -> 1 }
-            val smart = if (x.carSmartFolders) app.library.smartLists() else emptyList()
+            val smart = if (x.carSmartFolders) app.library.smartLists().let { all ->
+                if (offline) all.filter { it.key == "smart:offline_lossless" || it.tracks.any { t -> isOfflineTrack(t, d) } } else all
+            } else emptyList()
             val bassItems = if (x.carShowBass) {
                 val curBass = (d.sound.bass * 5f).let { kotlin.math.round(it).toInt().coerceIn(0, 5) }
                 listOf(0, 2, 3, 4, 5).map { lvl ->
@@ -149,19 +171,98 @@ class PlayService : MediaLibraryService() {
                     act("bass\n$lvl", if (lvl == curBass) "✓ $label" else label, R.drawable.car_sound, if (lvl == curBass) "Active" else if (lvl == 0) "Flat low end" else "+${lvl * 2} dB boost", "Bass boost")
                 }
             } else emptyList()
+            val pinnedItems = x.carPinnedIds.mapNotNull { pid ->
+                when {
+                    pid == "liked" && d.liked.isNotEmpty() -> folder("liked", "Liked songs", icon = R.drawable.car_heart, sub = "${offlineFilter(d.liked, d).size} songs", group = "Pinned")
+                    pid == "downloads" && d.downloads.isNotEmpty() -> folder("downloads", "Downloads", icon = R.drawable.car_load, sub = "${d.downloads.size} songs", group = "Pinned")
+                    pid == "own" -> folder("own", "On this device", icon = R.drawable.car_library, sub = "Local files", group = "Pinned")
+                    pid == "radio" && !offline -> folder("radio", "Radio", icon = R.drawable.car_radio, sub = "Live stations", group = "Pinned")
+                    pid.startsWith("smart:") -> smart.firstOrNull { it.key == pid }?.let { folder(it.key, it.title, it.tracks.firstOrNull()?.art, R.drawable.car_station, it.subtitle, "Pinned") }
+                    pid.startsWith("pl:") -> d.playlists.firstOrNull { "pl:${it.id}" == pid }?.let { pl ->
+                        val count = offlineFilter(pl.tracks, d).size
+                        if (offline && count == 0) null else folder(pid, pl.name, pl.tracks.firstOrNull()?.art, R.drawable.car_list, "$count songs", "Pinned")
+                    }
+                    else -> null
+                }
+            }
+            val homeRecent = offlineFilter(d.recent, d).take(12)
+            val homePlaylists = d.playlists.filter { !offline || offlineFilter(it.tracks, d).isNotEmpty() }.take(6)
             return when (id) {
                 "root" -> listOf(folder("home", "Home", icon = R.drawable.car_home, folders = homeFolders, songs = homeSongs), folder("lists", "Library", icon = R.drawable.car_library, folders = listFolders, songs = listSongs), folder("radio", "Radio", icon = R.drawable.car_radio, songs = 1), folder("sound", "Sound", icon = R.drawable.car_sound, songs = 1))
-                "home" -> listOfNotNull(if (app.player.queue.value.current == null && d.recent.isEmpty()) null else act("do\nresume", "Resume playback", R.drawable.car_station, "Continue listening", "Start"), if (d.liked.isEmpty()) null else act("do\nliked", "Shuffle liked songs", R.drawable.car_shuffle, "${d.liked.size} songs", "Start"), if (d.downloads.isEmpty()) null else act("do\ndownloads", "Shuffle downloads", R.drawable.car_load, "Without a network", "Start")) +
-                    d.recent.take(12).map { song(it, "recent", "Play it again") } + d.playlists.take(6).map { folder("pl:${it.id}", it.name, it.tracks.firstOrNull()?.art, R.drawable.car_list, "${it.tracks.size} songs", "Your playlists") }
-                "lists" -> listOf(folder("liked", "Liked songs", icon = R.drawable.car_heart, sub = "${d.liked.size} songs", group = "Yours"), folder("downloads", "Downloads", icon = R.drawable.car_load, sub = "${d.downloads.size} songs", group = "Yours"), folder("recent", "Play it again", icon = R.drawable.car_recent, sub = "What you heard lately", group = "Yours"), folder("own", "On this device", icon = R.drawable.car_library, sub = "Your own files", group = "Yours")) +
+                "home" -> pinnedItems +
+                    listOfNotNull(if (app.player.queue.value.current == null && homeRecent.isEmpty()) null else act("do\nresume", "Resume playback", R.drawable.car_station, if (offline) "Offline commute mode" else "Continue listening", "Start"), if (offlineFilter(d.liked, d).isEmpty()) null else act("do\nliked", "Shuffle liked songs", R.drawable.car_shuffle, "${offlineFilter(d.liked, d).size} songs", "Start"), if (d.downloads.isEmpty()) null else act("do\ndownloads", "Shuffle downloads", R.drawable.car_load, "${d.downloads.size} offline songs", "Start")) +
+                    homeRecent.map { song(it, "recent", "Play it again") } + homePlaylists.map { folder("pl:${it.id}", it.name, it.tracks.firstOrNull()?.art, R.drawable.car_list, "${offlineFilter(it.tracks, d).size} songs", "Your playlists") }
+                "lists" -> listOfNotNull(
+                    folder("liked", "Liked songs", icon = R.drawable.car_heart, sub = "${offlineFilter(d.liked, d).size} songs", group = "Yours").takeUnless { offline && offlineFilter(d.liked, d).isEmpty() },
+                    folder("downloads", "Downloads", icon = R.drawable.car_load, sub = "${d.downloads.size} songs", group = "Yours"),
+                    folder("recent", "Play it again", icon = R.drawable.car_recent, sub = if (offline) "Offline recent songs" else "What you heard lately", group = "Yours"),
+                    folder("own", "On this device", icon = R.drawable.car_library, sub = "Your own files", group = "Yours"),
+                ) +
                     smart.map { folder(it.key, it.title, it.tracks.firstOrNull()?.art, R.drawable.car_station, it.subtitle, "Smart playlists") } +
-                    d.playlists.map { folder("pl:${it.id}", it.name, it.tracks.firstOrNull()?.art, R.drawable.car_list, "${it.tracks.size} songs", "Playlists") } + d.saved.sortedBy { it.kind.ordinal }.map { folder("card:${it.id}", it.title, it.art, R.drawable.car_list, it.subtitle, if (it.kind == Kind.Artist) "Artists" else if (it.kind == Kind.Album) "Albums" else "Saved") }
+                    d.playlists.mapNotNull { pl -> val count = offlineFilter(pl.tracks, d).size; if (offline && count == 0) null else folder("pl:${pl.id}", pl.name, pl.tracks.firstOrNull()?.art, R.drawable.car_list, "$count songs", "Playlists") } +
+                    (if (offline) emptyList() else d.saved.sortedBy { it.kind.ordinal }.map { folder("card:${it.id}", it.title, it.art, R.drawable.car_list, it.subtitle, if (it.kind == Kind.Artist) "Artists" else if (it.kind == Kind.Album) "Albums" else "Saved") })
+                "radio" -> if (offline) listOf(act("do\ndownloads", "Offline commute mode active", R.drawable.car_load, "Tap to shuffle downloads", "Offline")) else songs(id).take(300).map { song(it, id) }
                 "sound" -> { val now = app.soundNow(); app.sounds().map { n -> act("sound\n$n", if (n == now) "✓ $n" else n, R.drawable.car_sound, if (n == now) "Playing now" else null, if (d.sounds.any { it.name == n }) "My sounds" else "Studio") } + bassItems }
                 else -> songs(id).take(300).let { l -> (if (l.size > 3 && id != "radio") listOf(act("mix\n$id", "Shuffle all", R.drawable.car_shuffle, "${l.size} songs")) else emptyList()) + l.map { song(it, id) } }
             }
         }
+        private fun cleanVoiceQuery(raw: String): String =
+            raw.trim()
+                .replace(Regex("(?i)^(play|shuffle|put on|listen to|start)\\s+"), "")
+                .replace(Regex("(?i)^(my|the|some)\\s+"), "")
+                .replace(Regex("(?i)\\s+(playlist|songs?|music|tracks?|on ownmusic)$"), "")
+                .trim()
+        private suspend fun voiceMatch(raw: String): Pair<String, List<Track>> {
+            val d = app.library.data.value
+            val x = d.settings
+            val q = cleanVoiceQuery(raw).ifEmpty { raw.trim() }
+            val ql = q.lowercase()
+            if (x.carSmartVoice) {
+                when {
+                    "liked" in ql || "favourite" in ql || "favorite" in ql -> return "Liked songs" to offlineFilter(d.liked, d)
+                    "download" in ql || "offline" in ql -> return "Downloads" to d.downloads.values.sortedByDescending { it.at }.map { it.track }
+                    "on this device" in ql || "local" in ql || "device" in ql -> return "On this device" to (app.own ?: runCatching { app.platform.ownMusic(x) }.getOrDefault(emptyList()))
+                    "recent" in ql || "play it again" in ql -> return "Recently played" to offlineFilter(d.recent, d)
+                    ("radio" in ql || "station" in ql) && !x.carOfflineOnly -> return "Radio" to d.stations.ifEmpty { Radio.near(app.platform.country) }
+                }
+                d.playlists.firstOrNull { it.name.contains(q, ignoreCase = true) || ql.contains(it.name.lowercase()) }?.let { pl ->
+                    val tracks = offlineFilter(pl.tracks, d)
+                    if (tracks.isNotEmpty()) return pl.name to tracks
+                }
+                app.library.smartLists().firstOrNull { it.title.contains(q, ignoreCase = true) }?.let { sl ->
+                    val tracks = offlineFilter(sl.tracks, d)
+                    if (tracks.isNotEmpty()) return sl.title to tracks
+                }
+                if (!x.carOfflineOnly) {
+                    d.saved.firstOrNull { it.title.contains(q, ignoreCase = true) }?.let { card ->
+                        val tracks = runCatching { if (card.kind == Kind.Artist) YtMusic.artist(card.id).top else openCard(app, card).tracks }.getOrDefault(emptyList())
+                        if (tracks.isNotEmpty()) return card.title to tracks
+                    }
+                }
+            }
+            if (x.carOfflineOnly) {
+                val pool = (d.downloads.values.map { it.track } + (app.own ?: emptyList())).distinctBy { it.id }
+                val hits = pool.filter { t -> t.title.contains(q, true) || t.artist.contains(q, true) || t.album?.name?.contains(q, true) == true }
+                return "Offline: $q" to hits
+            }
+            if (x.carSmartVoice) {
+                runCatching {
+                    val artistHit = YtMusic.search(q, SearchKind.Artists).entries.filterIsInstance<Tile>().firstOrNull { it.card.title.equals(q, true) }
+                    if (artistHit != null) {
+                        val top = YtMusic.artist(artistHit.card.id).top
+                        if (top.isNotEmpty()) return artistHit.card.title to top
+                    }
+                    val albumHit = YtMusic.search(q, SearchKind.Albums).entries.filterIsInstance<Tile>().firstOrNull { it.card.title.equals(q, true) }
+                    if (albumHit != null) {
+                        val tracks = openCard(app, albumHit.card).tracks
+                        if (tracks.isNotEmpty()) return albumHit.card.title to tracks
+                    }
+                }
+            }
+            return "Search: $raw" to YtMusic.search(raw, SearchKind.Songs).entries.filterIsInstance<Song>().map { it.track }
+        }
         private fun <T> later(f: suspend () -> T): ListenableFuture<T> { val s = SettableFuture.create<T>(); app.scope.launch { try { s.set(f()) } catch (e: Exception) { s.setException(e) } }; return s }
-        private suspend fun songs(id: String): List<Track> { val d = app.library.data.value; return when { id == "liked" -> d.liked; id == "recent" -> d.recent; id == "downloads" -> d.downloads.values.sortedByDescending { it.at }.map { it.track }; id == "own" -> app.own ?: runCatching { app.platform.ownMusic(d.settings) }.getOrDefault(emptyList()); id == "radio" -> d.stations.ifEmpty { Radio.near(app.platform.country) }; id.startsWith("smart:") -> app.library.smartLists().firstOrNull { it.key == id }?.tracks.orEmpty(); id.startsWith("pl:") -> d.playlists.firstOrNull { it.id == id.drop(3) }?.tracks.orEmpty(); id.startsWith("card:") -> d.saved.firstOrNull { it.id == id.drop(5) }?.let { if (it.kind == Kind.Artist) YtMusic.artist(it.id).top else openCard(app, it).tracks }.orEmpty(); id.startsWith("find:") -> YtMusic.search(id.drop(5), SearchKind.Songs).entries.filterIsInstance<Song>().map { it.track }; else -> emptyList() } }
+        private suspend fun songs(id: String): List<Track> { val d = app.library.data.value; return when { id == "liked" -> offlineFilter(d.liked, d); id == "recent" -> offlineFilter(d.recent, d); id == "downloads" -> d.downloads.values.sortedByDescending { it.at }.map { it.track }; id == "own" -> app.own ?: runCatching { app.platform.ownMusic(d.settings) }.getOrDefault(emptyList()); id == "radio" -> if (d.settings.carOfflineOnly) emptyList() else d.stations.ifEmpty { Radio.near(app.platform.country) }; id.startsWith("smart:") -> offlineFilter(app.library.smartLists().firstOrNull { it.key == id }?.tracks.orEmpty(), d); id.startsWith("pl:") -> offlineFilter(d.playlists.firstOrNull { it.id == id.drop(3) }?.tracks.orEmpty(), d); id.startsWith("card:") -> d.saved.firstOrNull { it.id == id.drop(5) }?.let { if (it.kind == Kind.Artist) YtMusic.artist(it.id).top else openCard(app, it).tracks }.orEmpty(); id.startsWith("find:") -> voiceMatch(id.drop(5)).second; else -> emptyList() } }
         override fun onConnect(s: MediaSession, c: MediaSession.ControllerInfo) = MediaSession.ConnectionResult.AcceptedResultBuilder(s).setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(LIKE).add(STATION).add(MIX).add(AGAIN).add(SOUND).build()).build()
         override fun onCustomCommand(s: MediaSession, c: MediaSession.ControllerInfo, cmd: SessionCommand, a: Bundle): ListenableFuture<SessionResult> { when (cmd.customAction) { LIKE.customAction -> app.player.queue.value.current?.let { app.library.like(it) }; STATION.customAction -> app.player.queue.value.current?.let { app.player.playRadio(it, "Station: ${it.title}") }; MIX.customAction -> app.player.toggleShuffle(); AGAIN.customAction -> app.player.cycleRepeat()
             SOUND.customAction -> { val l = app.sounds(); val n = l[(l.indexOf(app.soundNow()) + 1) % l.size]; app.library.sound { app.sound(n, it) }; (s as? MediaLibrarySession)?.notifyChildrenChanged("sound", l.size + 6, null) } }; return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS)) }
@@ -174,7 +275,7 @@ class PlayService : MediaLibraryService() {
         // The app's own player takes the songs; the session only mirrors it.
         override fun onAddMediaItems(s: MediaSession, c: MediaSession.ControllerInfo, l: MutableList<MediaItem>): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(l)
         override fun onSetMediaItems(s: MediaSession, c: MediaSession.ControllerInfo, l: MutableList<MediaItem>, i: Int, ms: Long): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(l, i, ms))
-        fun start(l: List<MediaItem>) { val f = l.firstOrNull() ?: return; val q = f.requestMetadata.searchQuery; val x = app.library.data.value.settings; app.scope.launch { runCatching { if (q != null) { if (q.isBlank()) app.continueListening() else songs("find:$q").let { found -> if (x.carVoiceAutoplay) found.firstOrNull()?.let { app.player.playRadio(it, "Search: $q") } else if (found.isNotEmpty()) app.player.play(found, 0, "Search: $q") } } else { val from = f.mediaId.substringBefore('\n'); val id = f.mediaId.substringAfter('\n')
+        fun start(l: List<MediaItem>) { val f = l.firstOrNull() ?: return; val q = f.requestMetadata.searchQuery; val x = app.library.data.value.settings; app.scope.launch { runCatching { if (q != null) { if (q.isBlank()) app.continueListening() else { val (label, found) = voiceMatch(q); if (found.isNotEmpty()) { if (x.carVoiceAutoplay && !x.carOfflineOnly && !found.first().live && label.startsWith("Search:")) app.player.playRadio(found.first(), label) else app.player.play(found, 0, label) } else if (x.carOfflineOnly) app.say("No offline match for \"$q\"") } } else { val from = f.mediaId.substringBefore('\n'); val id = f.mediaId.substringAfter('\n')
             when (from) {
                 "sound" -> { app.library.sound { app.sound(id, it) }; session?.notifyChildrenChanged("sound", app.sounds().size + 6, null); return@runCatching }
                 "bass" -> { val lvl = id.toIntOrNull()?.coerceIn(0, 5) ?: return@runCatching; app.library.sound { it.copy(on = if (lvl > 0) true else it.on, bass = lvl / 5f) }; session?.notifyChildrenChanged("sound", app.sounds().size + 6, null); return@runCatching }

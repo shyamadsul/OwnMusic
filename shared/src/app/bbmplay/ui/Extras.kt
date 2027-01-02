@@ -272,3 +272,59 @@ data class EditPlaylistSheet(val playlistId: String) : OwnSheet {
         }
     }
 }
+
+/** Pick up to 6 playlists, collections, or radio stations to pin at the top of Android Auto Home. */
+data object CarPinsSheet : OwnSheet {
+    @Composable override fun ColumnScope.Body(close: () -> Unit) {
+        val app = LocalApp.current; val p = paint
+        val d by app.library.data.collectAsState()
+        val pinned = d.settings.carPinnedIds
+        val options = remember(d.liked.size, d.downloads.size, d.playlists) { app.carPinOptions() }
+        val car = app.platform as? CarOptions
+        Column(Modifier.roll().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T("Pinned car favorites", Type.head)
+                    T("${pinned.size} / 6 pinned · Shown first on Android Auto Home", Type.small, color = p.soft)
+                }
+                if (pinned.isNotEmpty()) {
+                    Pill("Clear") {
+                        app.library.settings { it.copy(carPinnedIds = emptyList()) }
+                        car?.refreshCarTree()
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            options.forEach { (id, title, sub) ->
+                val isPinned = id in pinned
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .tap(RoundedCornerShape(16.dp), label = title) {
+                            val next = when {
+                                isPinned -> pinned - id
+                                pinned.size < 6 -> pinned + id
+                                else -> { app.say("Up to 6 favorites can be pinned"); pinned }
+                            }
+                            if (next != pinned) {
+                                app.library.settings { it.copy(carPinnedIds = next) }
+                                car?.refreshCarTree()
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Lens(if (isPinned) Icons.Rounded.PushPin else Icons.AutoMirrored.Rounded.PlaylistPlay, 38.dp, on = isPinned)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        T(title, Type.item)
+                        T(sub, Type.small, color = p.soft)
+                    }
+                    if (isPinned) Ic(Icons.Rounded.Check, 20.dp, p.accent)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Pill("Done", filled = true, big = true, modifier = Modifier.fillMaxWidth(), onClick = close)
+        }
+    }
+}

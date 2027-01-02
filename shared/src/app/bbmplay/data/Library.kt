@@ -67,6 +67,16 @@ data class Settings(
     val carVoiceAutoplay: Boolean = true,
     /** Show quick one-tap Bass boost toggles inside Android Auto's Sound tab. */
     val carShowBass: Boolean = true,
+    /** Smarter voice search on Android Auto (matches local playlists, likes, downloads, artists and albums). */
+    val carSmartVoice: Boolean = true,
+    /** Pinned quick-play IDs shown first on Android Auto Home (e.g. "liked", "downloads", "pl:<id>", "smart:..."). */
+    val carPinnedIds: List<String> = emptyList(),
+    /** Offline / low-signal commute mode: limit Android Auto Home, Library and search to downloaded and device tracks. */
+    val carOfflineOnly: Boolean = false,
+    /** Automatically refresh Android Auto browse lists when likes, downloads or playlists change. */
+    val carLiveSync: Boolean = true,
+    /** Pause playback automatically when disconnecting from car mode so audio doesn't play on the phone speaker. */
+    val carPauseOnDisconnect: Boolean = true,
 )
 /** A sound of the user's own, under a name. */
 @Serializable data class OwnSound(val name: String, val sound: SoundSettings)

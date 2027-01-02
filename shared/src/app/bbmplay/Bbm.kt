@@ -522,11 +522,28 @@ fun Bbm.applyCarSoundNow() {
     }
 }
 
+/** Options that can be pinned to the top of Android Auto's Home tab. */
+fun Bbm.carPinOptions(): List<Triple<String, String, String>> {
+    val d = library.data.value
+    return buildList {
+        add(Triple("liked", "Liked songs", songCount(d.liked.size)))
+        add(Triple("downloads", "Downloads", songCount(d.downloads.size)))
+        add(Triple("own", "On this device", "Local files"))
+        add(Triple("radio", "Radio", "Live stations"))
+        library.smartLists().forEach { add(Triple(it.key, it.title, it.subtitle)) }
+        d.playlists.forEach { add(Triple("pl:${it.id}", it.name, songCount(it.tracks.size))) }
+    }
+}
+
 /** The car has come or gone: its sound comes and goes with it. */
-fun Bbm.inCar(on: Boolean) { car = on; val d = library.data.value; val x = d.settings
+fun Bbm.inCar(on: Boolean) { val wasCar = car; car = on; val d = library.data.value; val x = d.settings
     val hasOverride = x.carSound.isNotEmpty() || x.carBassBoost in 0..5
     if (on) { if (hasOverride && x.homeSound == null) { val was = d.sound; library.settings { it.copy(homeSound = was) }; library.sound { carTargetSound(was, x) } }; if (x.carPlay && player.queue.value.current != null && !player.state.value.playing) player.resume() }
-    else { x.homeSound?.let { was -> library.sound { was }; library.settings { it.copy(homeSound = null) } }; onAudioDevice(audioDevice) } }
+    else {
+        if (wasCar && x.carPauseOnDisconnect && player.state.value.playing) player.pause()
+        x.homeSound?.let { was -> library.sound { was }; library.settings { it.copy(homeSound = null) } }
+        onAudioDevice(audioDevice)
+    } }
 
 /** Songs to keep: a few side by side, each with its size, speed and time left; every one can be stopped and taken up again. */
 class Downloads(private val app: Bbm) {

@@ -52,9 +52,11 @@ interface CarOptions {
     val supportsCarAudio: Boolean
     val carParkedStatus: String get() = "Parked preview available"
     val supportsCarVideo: Boolean get() = false
+    val mapplsInstalled: Boolean get() = false
     fun useManualCar(on: Boolean)
     fun useBluetoothCar(on: Boolean)
     fun openCarVideo() {}
+    fun openMappls() {}
     fun refreshCarTree() {}
 }
 
@@ -185,8 +187,12 @@ private fun SettingsContent() { val app = LocalApp.current; val d by app.library
                             Toggle("Manual car mode", "Use car settings until switched off or the app restarts.",
                                 options.manualCar) { options.useManualCar(!options.manualCar) }
                         }
+                        Toggle("Pause on car disconnect", "Stops playback when leaving car mode so audio doesn't play on the phone speaker", s.carPauseOnDisconnect) { set { it.copy(carPauseOnDisconnect = !it.carPauseOnDisconnect) } }
                     }
                 }
+                if (options != null) item { Group("Navigation") {
+                    Go("Open Mappls", if (options.mapplsInstalled) "Launch Mappls Maps for turn-by-turn navigation" else "Not installed · open Mappls Maps on Play Store", Icons.Rounded.Navigation) { options.openMappls() }
+                } }
                 item { Group("Video") {
                     Toggle("Play music videos", "Play muted video synced to audio on phone and tablet. Android Auto stays audio-only while driving", s.playVideos) { set { it.copy(playVideos = !it.playVideos) } }
                     Toggle("Parked-only video in car", "Gated by CarUxRestrictionsManager. Video stops automatically when moving while audio keeps playing", s.carVideoParked) { set { it.copy(carVideoParked = !it.carVideoParked) } }
@@ -197,11 +203,15 @@ private fun SettingsContent() { val app = LocalApp.current; val d by app.library
                     Choice("Sound in the car", names, if (s.carSound.isEmpty()) 0 else names.indexOf(s.carSound).coerceAtLeast(0), "Switches with the car, and back when you leave") { i -> set { it.copy(carSound = if (i == 0) "" else names[i]) }; app.applyCarSoundNow() }
                     Choice("Bass boost in the car", bassLabels, (s.carBassBoost + 1).coerceIn(0, bassLabels.lastIndex), "Extra low-end boost while connected to a car; restored when you leave") { i -> set { it.copy(carBassBoost = i - 1) }; app.applyCarSoundNow() }
                     Toggle("Resume playback in the car", "Starts the last song when the car connects", s.carPlay) { set { it.copy(carPlay = !it.carPlay) } }
+                    Toggle("Smarter voice search", "Match playlists, liked songs, downloads, artists and albums before YouTube songs", s.carSmartVoice) { set { it.copy(carSmartVoice = !it.carSmartVoice) } }
                     Toggle("Radio after queue in the car", "Start a radio station from the song you pick on Android Auto", s.carAutoplayStation) { set { it.copy(carAutoplayStation = !it.carAutoplayStation) } }
                     Toggle("Voice search plays immediately", "Start a station from the top voice search match on Android Auto", s.carVoiceAutoplay) { set { it.copy(carVoiceAutoplay = !it.carVoiceAutoplay) } }
                 } }
                 item { Group("Android Auto") {
                     Choice("Android Auto layout", listOf("Standard", "Compact list", "Cover grid"), s.carBrowseStyle.coerceIn(0, 2), "How Home and Library rows appear on your car screen") { i -> set { it.copy(carBrowseStyle = i) }; options?.refreshCarTree() }
+                    Go("Pinned car favorites", if (s.carPinnedIds.isEmpty()) "Pin up to 6 playlists, mixes or radio to Android Auto Home" else "${s.carPinnedIds.size} / 6 pinned to Home", Icons.Rounded.PushPin) { menu(CarPinsSheet) }
+                    Toggle("Offline commute mode", "Limit Android Auto Home, Library and search to downloaded and device tracks", s.carOfflineOnly) { set { it.copy(carOfflineOnly = !it.carOfflineOnly) }; options?.refreshCarTree() }
+                    Toggle("Live car library sync", "Automatically refresh Android Auto when likes, downloads or playlists change", s.carLiveSync) { set { it.copy(carLiveSync = !it.carLiveSync) } }
                     Toggle("Smart car playlists", "Show Most played this month, Forgotten favorites and Offline lossless in Android Auto", s.carSmartFolders) { set { it.copy(carSmartFolders = !it.carSmartFolders) }; options?.refreshCarTree() }
                     Toggle("Show Bass quick action in car", "Adds one-tap Bass boost controls inside Android Auto's Sound tab", s.carShowBass) { set { it.copy(carShowBass = !it.carShowBass) }; options?.refreshCarTree() }
                     T("While parked, open Android Auto settings on your phone. Choose Customise launcher and select OwnMusic. Android Auto keeps media playback audio-only while driving; parked-only video uses CarUxRestrictionsManager on supported automotive displays.",

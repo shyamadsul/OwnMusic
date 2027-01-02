@@ -233,6 +233,26 @@ class Droid(private val c: Context) : Platform, CarOptions {
     override fun refreshCarTree() {
         (c.applicationContext as BbmApplication).service?.refreshCarTree()
     }
+    override val mapplsInstalled: Boolean
+        get() = listOf("com.mmi.maps", "com.mappls.maps", "com.mappls.auto").any {
+            c.packageManager.getLaunchIntentForPackage(it) != null
+        }
+    override fun openMappls() {
+        val pm = c.packageManager
+        val launch = listOf("com.mmi.maps", "com.mappls.maps", "com.mappls.auto")
+            .firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it) }
+        if (launch != null) {
+            if (activity == null) launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { (activity ?: c).startActivity(launch) }
+        } else {
+            val store = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.mmi.maps")).apply {
+                if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { (activity ?: c).startActivity(store) }.isFailure) {
+                open("https://play.google.com/store/apps/details?id=com.mmi.maps")
+            }
+        }
+    }
     override fun useManualCar(on: Boolean) = carMode.manualMode(on)
     override fun useBluetoothCar(on: Boolean) {
         if (on) activity?.enableCarAudio() else carMode.bluetoothMode(false)
