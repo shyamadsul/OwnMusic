@@ -2,13 +2,13 @@
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
 Android phones and tablets (<code>arm64-v8a</code>)<br>
-OwnMusic 01.2027.01 · Developed by Shyam Adsul</p>
+OwnMusic 2027.01.02 · Developed by Shyam Adsul</p>
 
-## Download OwnMusic 01.2027.01
+## Download OwnMusic 2027.01.02
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV01.2027.01.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2027.01.01/OwnMusicV01.2027.01.apk) |
+| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV2027.01.02.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2027.01.02/OwnMusicV2027.01.02.apk) |
 
 All releases: https://github.com/shyamadsul/OwnMusic/releases
 
@@ -33,12 +33,22 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 </tr>
 </table>
 
-## What's new in OwnMusic 01.2027.01
+## What's new in OwnMusic 2027.01.02
 
-Install OwnMusic 01.2027.01 over your existing build to keep your library, playlists, downloads, and settings.
+Install OwnMusic 2027.01.02 over your existing build (`2.0.21`, `12.2026`, or `01.2027.01`) to keep your library, playlists, downloads, and settings.
 
-- **Version update.** Bumped the app to `01.2027.01` (`versionCode 20270101`).
-- **In-app update compatibility (`2.0.21` & `12.2026`).** Published the GitHub Release under tag `v2027.01.01` (year-first) so existing `2.0.21` and `12.2026` installs automatically detect and install `OwnMusicV01.2027.01.apk` in-app, and updated `Updates.newer()` to normalize both `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags to `[year, month, patch]` so `01.2027.01` recognizes `v2027.01.01` as current and compares future updates accurately across year boundaries.
+- **Version update.** Bumped to `2027.01.02` (`versionCode 20270102`) using year-first versioning so `2.0.21`, `12.2026`, and `01.2027.01` all detect this release automatically inside the app.
+- **Music video playback on phone & tablet.** Added a *Play music videos* toggle under *Settings → In the car → Video* that extracts ≤ 720p video streams (`Streams.videoOf`) and overlays a muted ExoPlayer `TextureView` synced to OwnMusic's audio engine in Now Playing, with a corner **Video / Cover** toggle and automatic fallback to cover art. Android Auto stays audio-only while driving.
+- **Compliant parked-only car video screen.** Added `CarVideoActivity` (no `distractionOptimized` metadata, optional `android.car` library, `values-car-v30` cutout config, explicit Back/Close buttons, and `safeDrawing` insets) gated by `CarUxRestrictionsManager`. When driving restrictions activate or the screen leaves foreground, video hides and pauses immediately while audio continues uninterrupted.
+- **Car Bass boost override.** Added *Bass boost in the car* (`Same as usual` or `0–5`) under *Settings → In the car → Playback*, applying live in car mode and restoring your previous sound on disconnect.
+- **Android Auto browsing & playback controls.** Added *Android Auto layout* (`Standard`, `Compact list`, `Cover grid`), *Smart car playlists* (*Most played this month*, *Forgotten favorites*, *Offline lossless*), *Show Bass quick action in car* (one-tap Bass toggles in Android Auto's *Sound* tab), *Radio after queue in the car*, and *Voice search plays immediately*.
+
+<details>
+<summary>Previous highlights (01.2027.01 &amp; V12.2026)</summary>
+
+### 01.2027.01
+
+- **In-app update compatibility (`2.0.21` & `12.2026`).** Published under tag `v2027.01.01` and updated `Updates.newer()` to normalize both `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags to `[year, month, patch]`.
 - **Live Bass slider.** Changing the Bass boost slider (`0` to `5`) in *Settings → Sound → Playback* now updates sound immediately while dragging instead of waiting for release.
 - **Audio cache & streaming reliability.** Switched partial download tracking in `SongCache` to per-piece offsets so seeking doesn't lose progress, hardened file reopen/close error handling, added a missing-file safeguard, and cancelled superseded stream searches on refresh.
 - **Library import & handoff fixes.** Preserved existing `sound` and `settings` during library import while merging Bluetooth `deviceSounds`, fixed play-history deduplication (`t to i`), isolated concurrent handoff uploads with unique temp files cleaned up on close, and normalized Windows path separators in uploaded filenames.
@@ -46,8 +56,7 @@ Install OwnMusic 01.2027.01 over your existing build to keep your library, playl
 - **Android stability & concurrency.** Synchronized the secret cache, replaced the shared `renewing` mutex with a `ReentrantReadWriteLock` + `AtomicBoolean` so playback lookups don't block, completed pending permission requests and cleared picker callbacks on finishing `onDestroy()`, reset `LoadService` state when `startForeground` fails, replaced `hashCode()` `PendingIntent` request codes in `LoadService` and `Widget` with fixed mappings, and consumed the `"downloads"` intent extra.
 - **UI polish & desktop fixes.** Fixed nullable ID handling in *In numbers* (`LookBack`), refreshed `WaveBar` every 4 seconds instead of every playback tick, narrowed `NowPlaying` state collection and fixed analyzer warnings, stabilized playlist drag-to-reorder keys, fixed `Home` seed and smart-playlist cache keys, cached `ffmpeg` sample-rate probing off-lock, and wrapped Windows SMTC COM `free()` calls in `try/finally`.
 
-<details>
-<summary>Previous highlights (V12.2026)</summary>
+### V12.2026
 
 - **New OwnMusic logo & branding.** Replaced the launcher icon, monochrome vector icon, TV banner, widgets, notifications, desktop icons, in-app badge, and README branding with the glowing OwnMusic vinyl waveform logo.
 - **Version update.** Bumped the full app to `12.2026` (`versionCode 202612`) with support for both `v` and `V` prefixes in GitHub release tags and updates served from `shyamadsul/OwnMusic`.
@@ -95,8 +104,9 @@ Install OwnMusic 01.2027.01 over your existing build to keep your library, playl
 
 - YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
 - The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
-- Install OwnMusic 01.2027.01 over your existing build and your library, playlists, and settings stay intact.
-- The GitHub Release uses tag `v2027.01.01` so previous `2.0.21` and `12.2026` builds detect the update automatically inside the app (`2027 > 12` and `2027 > 2`). Once installed, the app reports version `01.2027.01`, recognizes `v2027.01.01` as up to date, and handles both `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags going forward.
+- Install OwnMusic 2027.01.02 over your existing build and your library, playlists, and settings stay intact.
+- Year-first release tags (`v2027.01.02`) ensure `2.0.21`, `12.2026`, and `01.2027.01` builds all detect updates automatically inside the app.
+- Android Auto keeps media playback audio-only while driving. *Play music videos* runs on phone/tablet inside Now Playing, and *Parked-only video in car* uses `CarUxRestrictionsManager` on supported Android Automotive OS displays.
 
 ## Build it yourself
 

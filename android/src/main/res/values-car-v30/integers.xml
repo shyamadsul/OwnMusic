@@ -1,0 +1,4 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS (3) for irregular car displays (AR-2). -->
+    <integer name="windowLayoutInDisplayCutoutMode" tools:ignore="MissingDefaultResource">3</integer>
+</resources>
