@@ -2,13 +2,13 @@
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
 Android phones and tablets (<code>arm64-v8a</code>)<br>
-OwnMusic 2027.01.02 · Developed by Shyam Adsul</p>
+OwnMusic 2027.01.03 · Developed by Shyam Adsul</p>
 
-## Download OwnMusic 2027.01.02
+## Download OwnMusic 2027.01.03
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV2027.01.02.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2027.01.02/OwnMusicV2027.01.02.apk) |
+| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV2027.01.03.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2027.01.03/OwnMusicV2027.01.03.apk) |
 
 All releases: https://github.com/shyamadsul/OwnMusic/releases
 
@@ -33,18 +33,26 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 </tr>
 </table>
 
-## What's new in OwnMusic 2027.01.02
+## What's new in OwnMusic 2027.01.03
 
-Install OwnMusic 2027.01.02 over your existing build (`2.0.21`, `12.2026`, or `01.2027.01`) to keep your library, playlists, downloads, and settings.
+Install OwnMusic 2027.01.03 over your existing build (`2.0.21`, `12.2026`, `01.2027.01`, or `2027.01.02`) to keep your library, playlists, downloads, and settings.
 
-- **Version update.** Bumped to `2027.01.02` (`versionCode 20270102`) using year-first versioning so `2.0.21`, `12.2026`, and `01.2027.01` all detect this release automatically inside the app.
+- **Version update.** Bumped to `2027.01.03` (`versionCode 20270103`) so all previous builds detect this release automatically inside the app.
+- **Smarter voice search.** Android Auto voice search now strips filler phrases and checks **Liked songs**, **Downloads**, **On this device**, **Recent**, **Radio**, **user playlists**, **smart playlists**, and **saved artists/albums**, then YouTube Music **artists/albums** before falling back to song search (*Settings → In the car → Playback*).
+- **Pinned quick-play favorites on Android Auto Home.** Pin up to 6 playlists, smart mixes, Liked songs, Downloads, local files, or Radio from *Settings → In the car → Android Auto → Pinned car favorites* to show them first under **Pinned** on Home.
+- **Offline commute mode.** New toggle under *Settings → In the car → Android Auto* filters Home, Library, Shuffle, Smart playlists, Radio, and voice search to downloaded and on-device tracks for low-signal drives and tunnels.
+- **Live car library sync & safe disconnect.** Automatically refreshes Android Auto browse trees (`700 ms` debounce) when likes, downloads, playlists, or car settings change while connected, and added *Pause on car disconnect* under *Settings → In the car → Car mode* so playback stops instead of jumping to the phone speaker.
+- **Open Mappls launcher.** Added *Navigation → Open Mappls* under *Settings → In the car* (`com.mmi.maps`, `com.mappls.maps`, `com.mappls.auto`) to launch Mappls Maps directly or open its Play Store page when not installed.
+
+<details>
+<summary>Previous highlights (2027.01.02, 01.2027.01 &amp; V12.2026)</summary>
+
+### 2027.01.02
+
 - **Music video playback on phone & tablet.** Added a *Play music videos* toggle under *Settings → In the car → Video* that extracts ≤ 720p video streams (`Streams.videoOf`) and overlays a muted ExoPlayer `TextureView` synced to OwnMusic's audio engine in Now Playing, with a corner **Video / Cover** toggle and automatic fallback to cover art. Android Auto stays audio-only while driving.
 - **Compliant parked-only car video screen.** Added `CarVideoActivity` (no `distractionOptimized` metadata, optional `android.car` library, `values-car-v30` cutout config, explicit Back/Close buttons, and `safeDrawing` insets) gated by `CarUxRestrictionsManager`. When driving restrictions activate or the screen leaves foreground, video hides and pauses immediately while audio continues uninterrupted.
 - **Car Bass boost override.** Added *Bass boost in the car* (`Same as usual` or `0–5`) under *Settings → In the car → Playback*, applying live in car mode and restoring your previous sound on disconnect.
 - **Android Auto browsing & playback controls.** Added *Android Auto layout* (`Standard`, `Compact list`, `Cover grid`), *Smart car playlists* (*Most played this month*, *Forgotten favorites*, *Offline lossless*), *Show Bass quick action in car* (one-tap Bass toggles in Android Auto's *Sound* tab), *Radio after queue in the car*, and *Voice search plays immediately*.
-
-<details>
-<summary>Previous highlights (01.2027.01 &amp; V12.2026)</summary>
 
 ### 01.2027.01
 
@@ -104,8 +112,8 @@ Install OwnMusic 2027.01.02 over your existing build (`2.0.21`, `12.2026`, or `0
 
 - YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
 - The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
-- Install OwnMusic 2027.01.02 over your existing build and your library, playlists, and settings stay intact.
-- Year-first release tags (`v2027.01.02`) ensure `2.0.21`, `12.2026`, and `01.2027.01` builds all detect updates automatically inside the app.
+- Install OwnMusic 2027.01.03 over your existing build and your library, playlists, and settings stay intact.
+- Year-first release tags (`v2027.01.03`) ensure `2.0.21`, `12.2026`, `01.2027.01`, and `2027.01.02` builds all detect updates automatically inside the app.
 - Android Auto keeps media playback audio-only while driving. *Play music videos* runs on phone/tablet inside Now Playing, and *Parked-only video in car* uses `CarUxRestrictionsManager` on supported Android Automotive OS displays.
 
 ## Build it yourself
