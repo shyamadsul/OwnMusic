@@ -22,7 +22,7 @@ import kotlinx.coroutines.*
 /** Home and Explore as they stand on an upright phone. Tablets, televisions and computers have a layout of their own. */
 @Composable internal fun phoneLook() = LocalForm.current == Form.Phone && !LocalWide.current
 
-/** Starts an album or a playlist without opening it first. */
+/** Starts an album, playlist, or spotlight track without opening it first. */
 private suspend fun playCard(app: Bbm, c: Card) {
     try {
         val songs = withContext(Dispatchers.Default) { openCard(app, c).tracks }
@@ -30,15 +30,28 @@ private suspend fun playCard(app: Bbm, c: Card) {
     } catch (e: CancellationException) { throw e } catch (_: Exception) { app.say("That didn't load") }
 }
 
+internal fun playSpotlight(app: Bbm, spot: HomeSpotlight) {
+    val track = spot.track ?: return
+    val idx = spot.tracks.indexOfFirst { it.id == track.id }
+    if (idx >= 0 && spot.tracks.size > 1) app.player.play(spot.tracks, idx, spot.queueTitle)
+    else app.player.playRadio(track, spot.queueTitle)
+}
+
 /** Play, in the accent. The field that answers is never smaller than a finger. */
-@Composable private fun PlayDisc(c: Card, size: Dp, modifier: Modifier = Modifier) {
+@Composable private fun PlayDisc(spot: HomeSpotlight, size: Dp, modifier: Modifier = Modifier) {
     val app = LocalApp.current; val p = paint; val scope = rememberCoroutineScope(); var busy by remember { mutableStateOf(false) }
-    Box(modifier.size(size.coerceAtLeast(48.dp)).tap(CircleShape, sink = 0.88f, label = "Play ${c.title}") { if (!busy) { busy = true; scope.launch { try { playCard(app, c) } finally { busy = false } } } }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(size.coerceAtLeast(48.dp)).tap(CircleShape, sink = 0.88f, label = "Play ${spot.title}") {
+        if (spot.track != null) playSpotlight(app, spot)
+        else if (!busy && spot.card != null) { busy = true; scope.launch { try { playCard(app, spot.card) } finally { busy = false } } }
+    }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(size).then(if (size >= 50.dp) Modifier.lifted() else Modifier).background(p.fill, CircleShape), contentAlignment = Alignment.Center) {
             if (busy) LoadMark(size * 0.42f, p.onFill) else Ic(Icons.Rounded.PlayArrow, size * 0.58f, p.onFill)
         }
     }
 }
+
+@Composable private fun PlayDisc(c: Card, size: Dp, modifier: Modifier = Modifier) =
+    PlayDisc(HomeSpotlight(c.id, c.kind.name.uppercase(), c.title, c.subtitle, c.art, card = c), size, modifier)
 
 @Composable internal fun PhoneGreeting(updates: @Composable () -> Unit) {
     val app = LocalApp.current; val day = daytime(); val p = paint
@@ -76,42 +89,203 @@ private suspend fun playCard(app: Bbm, c: Card) {
 @Composable internal fun shelfMore(s: Shelf): (() -> Unit)? { val nav = LocalApp.current.nav
     return s.more?.let { m -> { nav.go(if (m.browse.startsWith("UC")) Page.ArtistPage(m.browse, s.title) else if (m.browse.startsWith("VL")) Page.Opened(Card(Kind.Playlist, m.browse, s.title, params = m.params)) else Page.Listing(s.title, m)) } } }
 
+/** Spotlight item shown in the Home hero card: trending song in the user's location, favourite song, or recent release. */
+internal data class HomeSpotlight(
+    val key: String,
+    val badge: String,
+    val title: String,
+    val subtitle: String,
+    val art: String?,
+    val track: Track? = null,
+    val card: Card? = null,
+    val tracks: List<Track> = emptyList(),
+    val queueTitle: String = title,
+)
+
 /** What can stand as a large card: an album or a list with a picture. New things first, then what is kept. */
 internal fun heroCards(shelves: List<Shelf>, saved: List<Card>, most: Int = 6): List<Card> = (shelves.asSequence().flatMap { it.entries.asSequence() }.filterIsInstance<Tile>().map { it.card } + saved.asSequence())
     .filter { (it.kind == Kind.Album || it.kind == Kind.Playlist) && !it.art.isNullOrBlank() }.distinctBy { it.id }.take(most).toList()
 
+/** Builds the Home top carousel: location-based trending songs, user's favourite songs, and recent releases. */
+internal fun homeSpotlights(
+    localName: String,
+    liked: List<Track>,
+    repeat: List<Track>,
+    recent: List<Track>,
+    chartShelves: List<Shelf>,
+    releaseShelves: List<Shelf>,
+    homeShelves: List<Shelf>,
+    saved: List<Card>,
+    most: Int = 9,
+): List<HomeSpotlight> {
+    val place = localName.ifBlank { "Your area" }
+    val trendingShelf = chartShelves.firstOrNull { s -> s.title.contains("trend", true) && s.entries.any { it is Song } }
+        ?: chartShelves.firstOrNull { s -> s.entries.any { it is Song } }
+    val trendingTracks = trendingShelf?.entries?.filterIsInstance<Song>()?.map { it.track }.orEmpty()
+    val trendingPool = trendingShelf?.entries?.filterIsInstance<Song>().orEmpty()
+        .filter { !it.track.art.isNullOrBlank() }
+        .mapIndexed { idx, s ->
+            val rank = s.rank ?: (idx + 1)
+            val t = s.track
+            HomeSpotlight(
+                key = "trend:${t.id}",
+                badge = "#$rank TRENDING · ${place.uppercase()}",
+                title = t.title,
+                subtitle = t.artist.ifBlank { trendingShelf?.title ?: "Top in $place" },
+                art = t.art,
+                track = t,
+                tracks = trendingTracks,
+                queueTitle = "Trending in $place",
+            )
+        }
+        .ifEmpty {
+            chartShelves.asSequence().flatMap { it.entries.asSequence() }.filterIsInstance<Tile>().map { it.card }
+                .filter { !it.art.isNullOrBlank() }
+                .map { c -> HomeSpotlight("trend:${c.id}", "TRENDING · ${place.uppercase()}", c.title, c.subtitle.ifBlank { place }, c.art, card = c) }
+                .toList()
+        }
+
+    val favPool = buildList {
+        val seenFav = HashSet<String>()
+        val likedPool = liked.filter { !it.art.isNullOrBlank() }
+        likedPool.forEach { t ->
+            if (seenFav.add(t.id)) add(
+                HomeSpotlight(
+                    key = "fav:${t.id}",
+                    badge = "FAVOURITE SONG",
+                    title = t.title,
+                    subtitle = t.artist.ifBlank { "Liked songs" },
+                    art = t.art,
+                    track = t,
+                    tracks = liked,
+                    queueTitle = "Liked songs",
+                ),
+            )
+        }
+        repeat.filter { !it.art.isNullOrBlank() }.forEach { t ->
+            if (seenFav.add(t.id)) add(
+                HomeSpotlight(
+                    key = "repeat:${t.id}",
+                    badge = "YOUR TOP SONG",
+                    title = t.title,
+                    subtitle = t.artist.ifBlank { "On repeat" },
+                    art = t.art,
+                    track = t,
+                    tracks = repeat,
+                    queueTitle = "On repeat",
+                ),
+            )
+        }
+    }
+
+    val releaseTracks = releaseShelves.flatMap { s -> s.entries.filterIsInstance<Song>().map { it.track } }
+    val releasePool = buildList {
+        val seenRel = HashSet<String>()
+        releaseShelves.forEach { shelf ->
+            shelf.entries.forEach { e ->
+                when (e) {
+                    is Song -> if (!e.track.art.isNullOrBlank() && seenRel.add(e.track.id)) add(
+                        HomeSpotlight(
+                            key = "rel:${e.track.id}",
+                            badge = "NEW RELEASE",
+                            title = e.track.title,
+                            subtitle = e.track.artist.ifBlank { shelf.title },
+                            art = e.track.art,
+                            track = e.track,
+                            tracks = releaseTracks,
+                            queueTitle = "New releases",
+                        ),
+                    )
+                    is Tile -> if (e.card.kind != Kind.Artist && !e.card.art.isNullOrBlank() && seenRel.add(e.card.id)) add(
+                        HomeSpotlight(
+                            key = "rel:${e.card.id}",
+                            badge = "NEW RELEASE",
+                            title = e.card.title,
+                            subtitle = e.card.subtitle.ifBlank { "Recent release" },
+                            art = e.card.art,
+                            card = e.card,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    val out = ArrayList<HomeSpotlight>(most)
+    val seen = HashSet<String>()
+    fun push(item: HomeSpotlight?) {
+        if (item == null || out.size >= most) return
+        val dedupId = item.track?.id ?: item.card?.id ?: item.key
+        if (seen.add(dedupId)) out += item
+    }
+
+    // Interleave location trending songs, favourite songs, and new releases at the very top.
+    val limit = maxOf(trendingPool.size, favPool.size, releasePool.size).coerceAtMost(4)
+    for (i in 0 until limit) {
+        push(trendingPool.getOrNull(i))
+        push(favPool.getOrNull(i))
+        push(releasePool.getOrNull(i))
+    }
+
+    if (out.size < most) {
+        recent.filter { !it.art.isNullOrBlank() }.forEach { t ->
+            push(HomeSpotlight("recent:${t.id}", "RECENTLY PLAYED", t.title, t.artist, t.art, track = t, tracks = recent, queueTitle = "Recently played"))
+        }
+    }
+    if (out.size < most) {
+        heroCards(homeShelves, saved, most).forEach { c ->
+            push(HomeSpotlight("hero:${c.id}", c.kind.name.uppercase(), c.title, c.subtitle.ifBlank { c.kind.name }, c.art, card = c))
+        }
+    }
+    return out.take(most)
+}
+
 /** Large pictures that lead the page, with cover parallax and compact page indicator dots. */
 @Composable internal fun PhoneHero(cards: List<Card>) {
+    PhoneSpotlightHero(cards.map { c -> HomeSpotlight(c.id, "", c.title, c.subtitle.ifBlank { c.kind.name }, c.art, card = c) })
+}
+
+@Composable internal fun PhoneSpotlightHero(spots: List<HomeSpotlight>) {
     val app = LocalApp.current; val menu = LocalMenu.current; val low = LocalLow.current; val st = rememberLazyListState(); val shape = RoundedCornerShape(30.dp); val p = paint
     val active by remember { derivedStateOf {
         val info = st.layoutInfo.visibleItemsInfo
         if (info.isEmpty()) 0 else info.minByOrNull { kotlin.math.abs(it.offset) }?.index ?: 0
     } }
     Column {
-        Room { room -> val w = (room - side() * 2 - (if (cards.size > 1) 26.dp else 0.dp)).coerceAtMost(420.dp); val h = if (low) 180.dp else w * 0.86f
+        Room { room -> val w = (room - side() * 2 - (if (spots.size > 1) 26.dp else 0.dp)).coerceAtMost(420.dp); val h = if (low) 180.dp else w * 0.86f
             val snap = rememberSnapFlingBehavior(st)
             LazyRow(Modifier.grab(st, true, fling = snap), st, PaddingValues(horizontal = side(), vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), flingBehavior = snap) {
-                items(cards.size, key = { cards[it].id }) { i -> val c = cards[i]
+                items(spots.size, key = { spots[it].key }) { i -> val spot = spots[i]
                     val shift by remember(i) { derivedStateOf {
                         val v = st.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
                         if (v == null || v.size == 0) 0f else ((v.offset - st.layoutInfo.viewportStartOffset).toFloat() / v.size).coerceIn(-1f, 1f)
                     } }
-                    Box(Modifier.size(w, h).raisedCard(shape).tap(shape, sink = 0.98f, hold = { menu(Menu.ForCard(c)) }, label = "Open ${c.title}") { app.open(c) }) {
-                        Art(c.art, Modifier.fillMaxSize().graphicsLayer { val s = 1.08f; scaleX = s; scaleY = s; translationX = -shift * size.width * 0.04f }, shape, 960, icon(c.kind))
+                    Box(Modifier.size(w, h).raisedCard(shape).tap(shape, sink = 0.98f, hold = {
+                        spot.track?.let { menu(Menu.ForSong(it)) } ?: spot.card?.let { menu(Menu.ForCard(it)) }
+                    }, label = "Open ${spot.title}") {
+                        if (spot.track != null) { playSpotlight(app, spot); app.nav.show() }
+                        else spot.card?.let { app.open(it) }
+                    }) {
+                        Art(spot.art, Modifier.fillMaxSize().graphicsLayer { val s = 1.08f; scaleX = s; scaleY = s; translationX = -shift * size.width * 0.04f }, shape, 960, icon(spot.card?.kind ?: Kind.Playlist))
                         Box(Modifier.fillMaxSize().clip(shape).background(Brush.verticalGradient(0.35f to Color.Transparent, 0.68f to Color.Black.copy(.62f), 1f to Color.Black.copy(.88f))))
+                        if (spot.badge.isNotBlank()) {
+                            Box(Modifier.align(Alignment.TopStart).padding(16.dp).clip(CircleShape).background(Color.Black.copy(0.54f)).border(1.dp, Color.White.copy(0.18f), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                                T(spot.badge, Type.tag, color = Color.White, lines = 1)
+                            }
+                        }
                         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
                             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                T(c.title, Type.title.copy(fontSize = 25.sp, lineHeight = 29.sp), color = Color.White, lines = 2)
-                                val sub = c.subtitle.ifBlank { c.kind.name }; T(sub, Type.small, Modifier.padding(top = 3.dp), Color.White.copy(.90f))
+                                T(spot.title, Type.title.copy(fontSize = 25.sp, lineHeight = 29.sp), color = Color.White, lines = 2)
+                                if (spot.subtitle.isNotBlank()) T(spot.subtitle, Type.small, Modifier.padding(top = 3.dp), Color.White.copy(.90f))
                             }
-                            PlayDisc(c, 54.dp)
+                            PlayDisc(spot, 54.dp)
                         }
                     }
                 }
             }
         }
-        if (cards.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            cards.indices.forEach { i ->
+        if (spots.size > 1) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            spots.indices.forEach { i ->
                 val on = i == active
                 val dw by androidx.compose.animation.core.animateDpAsState(if (on) 20.dp else 6.dp, label = "dotW")
                 Box(Modifier.padding(horizontal = 3.dp).size(dw, 6.dp).clip(CircleShape).background(if (on) p.accent else p.text.copy(0.22f)))

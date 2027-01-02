@@ -32,7 +32,7 @@ class Desk(override val dir: File = home(), override val cache: File = cacheHome
     override val form get() = Form.Desk
     override fun lens() = bend()
     override fun settled(b: androidx.compose.ui.graphics.ImageBitmap) = b.also { it.asSkiaBitmap().setImmutable() }
-    override val version: String = System.getProperty("bbmplay.version") ?: "2027.01.03"
+    override val version: String = System.getProperty("bbmplay.version") ?: "2027.01.04"
     override val country: String get() = java.util.Locale.getDefault().country.ifEmpty { "US" }
     override val language: String get() = java.util.Locale.getDefault().language.ifEmpty { "en" }
     var window: Frame? = null

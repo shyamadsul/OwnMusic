@@ -31,6 +31,7 @@ fun HomePage() {
     val data by app.library.data.collectAsState()
     val country = data.settings.region ?: app.platform.country
     val language = data.settings.language ?: app.platform.language
+    LaunchedEffect(country, language) { YtMusic.region = country; YtMusic.language = language }
     key(country, language) { HomeFeed("$country:$language") }
 }
 
@@ -80,9 +81,17 @@ private fun HomeFeed(regionKey: String) {
     val country = regionKey.substringBefore(':')
     val local = Regions.firstOrNull { it.first == country }?.second ?: country
     val charts = if (selected == null) load("charts:$market") { YtMusic.charts() } else null
+    val releases = if (selected == null) load("releases:$market", 60) { YtMusic.newReleases() } else null
     val shelves = (home.state.value as? Load.Done)?.v?.shelves.orEmpty()
-    val regional = (charts?.state?.value as? Load.Done)?.v?.shelves
-    val chart = regional?.firstOrNull { shelf -> shelf.entries.any { it is Song } } ?: regional?.firstOrNull { it.entries.isNotEmpty() }
+    val regional = (charts?.state?.value as? Load.Done)?.v?.shelves.orEmpty()
+    val releaseShelves = (releases?.state?.value as? Load.Done)?.v?.shelves.orEmpty()
+    val chart = regional.firstOrNull { shelf -> shelf.title.contains("trend", true) && shelf.entries.any { it is Song } }
+        ?: regional.firstOrNull { shelf -> shelf.entries.any { it is Song } }
+        ?: regional.firstOrNull { it.entries.isNotEmpty() }
+    val spotlights = remember(local, selected, d.liked, repeat, d.recent, regional, releaseShelves, shelves, d.saved) {
+        if (selected != null) emptyList()
+        else homeSpotlights(local, d.liked, repeat, d.recent, regional, releaseShelves, shelves, d.saved)
+    }
     val favourites = d.settings.favouriteArtists
     val artistOptions = remember(shelves, lately) {
         lately.artists.map { Card(Kind.Artist, it.id.orEmpty(), it.name, art = it.art) } +
@@ -120,9 +129,8 @@ private fun HomeFeed(regionKey: String) {
             item("greeting") { PhoneGreeting { HomeUpdates() } }
             if (!d.settings.welcomed) item("welcome-strip") { WelcomeStrip(openPicker) { app.library.settings { it.copy(welcomed = true) } } }
             if (chips.isNotEmpty()) item("moods") { Chips(chips.map { it.title }, chips.indexOf(mood)) { i -> mood = if (mood == chips[i]) null else chips[i] } }
-            if (mood == null) {
-                val picks = heroCards(shelves, d.saved)
-                if (picks.isNotEmpty()) item("hero") { PhoneHero(picks) }
+            if (mood == null && spotlights.isNotEmpty()) {
+                item("hero") { PhoneSpotlightHero(spotlights) }
             }
             item("quick-access") { PhoneQuick(d) }
             item("current-track") { ContinueCard() }
@@ -178,8 +186,15 @@ private fun HomeFeed(regionKey: String) {
             if (!d.settings.welcomed) item("welcome-strip") { WelcomeStrip(openPicker) { app.library.settings { it.copy(welcomed = true) } } }
             // The song that plays is in the bar at the foot of a large screen, and is not shown a second time.
             if (!((rail || tv) && playingNow)) item("current-track") { ContinueCard() }
-            if (featured.isNotEmpty()) {
-                item("album-stage") { AlbumStage(featured.first().card) }
+            if (stage && spotlights.isNotEmpty()) {
+                item("album-stage") { AlbumStage(spotlights.first()) }
+                if (featured.size > 1) item("album-rail") {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        ShelfView(Shelf("Featured albums", featured.drop(1)), poster = true, tile = if (tv) tile() else ((maxWidth - side() * 2 - 60.dp) / 5).coerceIn(160.dp, 232.dp))
+                    }
+                }
+            } else if (featured.isNotEmpty()) {
+                item("album-stage") { val c = featured.first().card; AlbumStage(HomeSpotlight("featured:${c.id}", "Featured album", c.title, c.subtitle, c.art, card = c)) }
                 if (featured.size > 1) item("album-rail") {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         ShelfView(Shelf("Featured albums", featured.drop(1)), poster = true, tile = if (tv) tile() else ((maxWidth - side() * 2 - 60.dp) / 5).coerceIn(160.dp, 232.dp))
@@ -216,7 +231,7 @@ private fun HomeFeed(regionKey: String) {
                         tile = if (form == Form.Phone) 92.dp else 120.dp)
                 }
                 val album = shelves.asSequence().flatMap { it.entries.asSequence() }.filterIsInstance<Tile>().map { it.card }.firstOrNull { it.kind == Kind.Album && it.art != null }
-                if (album != null && featured.isEmpty()) item("featured-album") {
+                if (album != null && featured.isEmpty() && !(stage && spotlights.isNotEmpty())) item("featured-album") {
                     val shape = RoundedCornerShape(26.dp)
                     Column {
                         Heading("Featured album")
@@ -399,34 +414,40 @@ private fun RecentCovers(recent: List<Track>) {
     }
 }
 
-/** An album across the whole page: its cover, and its colours melted behind it. On a television it is one single place for the remote. */
+/** Top Home spotlight across desktop/tablet/TV: trending song in the user's location, favourite song, or recent release. */
 @Composable
-private fun AlbumStage(album: Card) {
+private fun AlbumStage(spot: HomeSpotlight) {
     val app = LocalApp.current; val tv = LocalForm.current == Form.Tv; val menu = LocalMenu.current; val shape = RoundedCornerShape(26.dp)
-    val dark = Color(0xFF0C0C10); var asked by remember(album.id) { mutableStateOf(false) }
-    val tones = rememberTones(album.art) ?: Violet
+    val dark = Color(0xFF0C0C10); var asked by remember(spot.key) { mutableStateOf(false) }
+    val tones = rememberTones(spot.art) ?: Violet
     val base = calm(lerp(tones.glow, dark, .26f), .11f)
     val far = calm(lerp(tones.second, dark, .46f), .07f)
     val high = if (tv) 192.dp else 288.dp
-    Box(Modifier.padding(horizontal = side()).fillMaxWidth().height(high).tap(shape, sink = 0.99f, label = "Open " + album.title, hold = { menu(Menu.ForCard(album)) }) { app.open(album) }.clip(shape).drawBehind { drawRect(Brush.horizontalGradient(listOf(far, base), 0f, size.width - high.toPx() * 1.5f)) }) {
-        Art(album.art, Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(high * 1.5f), RectangleShape, 960)
+    Box(Modifier.padding(horizontal = side()).fillMaxWidth().height(high).tap(shape, sink = 0.99f, label = "Open " + spot.title, hold = {
+        spot.track?.let { menu(Menu.ForSong(it)) } ?: spot.card?.let { menu(Menu.ForCard(it)) }
+    }) {
+        if (spot.track != null) { playSpotlight(app, spot); app.nav.show() }
+        else spot.card?.let { app.open(it) }
+    }.clip(shape).drawBehind { drawRect(Brush.horizontalGradient(listOf(far, base), 0f, size.width - high.toPx() * 1.5f)) }) {
+        Art(spot.art, Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(high * 1.5f), RectangleShape, 960)
         Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(high * 1.5f + 1.dp).background(Brush.horizontalGradient(0f to base, .10f to base.copy(.96f), .42f to base.copy(.52f), .80f to base.copy(.08f), 1f to Color.Transparent)))
         Row(Modifier.fillMaxSize().padding(horizontal = if (tv) 30.dp else 38.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.fillMaxWidth(if (tv) .66f else .60f)) {
-                T("Featured album", Type.small, color = Color.White.copy(.78f))
-                T(album.title, Type.hero.copy(fontSize = if (tv) 40.sp else 46.sp, lineHeight = if (tv) 44.sp else 50.sp, letterSpacing = (-1).sp), Modifier.padding(top = 4.dp), Color.White, 2)
-                if (album.subtitle.isNotBlank()) T(album.subtitle, Type.item.copy(fontWeight = FontWeight.Medium), Modifier.padding(top = 6.dp), Color.White.copy(.84f))
-                if (!tv) Row(Modifier.padding(top = 20.dp).height(44.dp).tap(CircleShape, label = "Play " + album.title) {
-                    if (!asked) {
+                T(spot.badge.ifBlank { "Featured" }, Type.small, color = Color.White.copy(.78f))
+                T(spot.title, Type.hero.copy(fontSize = if (tv) 40.sp else 46.sp, lineHeight = if (tv) 44.sp else 50.sp, letterSpacing = (-1).sp), Modifier.padding(top = 4.dp), Color.White, 2)
+                if (spot.subtitle.isNotBlank()) T(spot.subtitle, Type.item.copy(fontWeight = FontWeight.Medium), Modifier.padding(top = 6.dp), Color.White.copy(.84f))
+                if (!tv) Row(Modifier.padding(top = 20.dp).height(44.dp).tap(CircleShape, label = "Play " + spot.title) {
+                    if (spot.track != null) playSpotlight(app, spot)
+                    else if (!asked && spot.card != null) {
                         asked = true
                         app.scope.launch {
-                            try { app.player.play(openCard(app, album).tracks, 0, album.title) }
+                            try { app.player.play(openCard(app, spot.card).tracks, 0, spot.title) }
                             catch (e: CancellationException) { throw e }
                             catch (_: Exception) { app.say("That didn't load") }
                             finally { asked = false }
                         }
                     }
-                }.semantics { contentDescription = "Play " + album.title }.clip(CircleShape).background(Color.White).padding(start = 16.dp, end = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                }.semantics { contentDescription = "Play " + spot.title }.clip(CircleShape).background(Color.White).padding(start = 16.dp, end = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (asked) LoadMark(20.dp, dark) else Ic(Icons.Rounded.PlayArrow, 20.dp, dark)
                     T("Play", Type.item.copy(fontSize = 15.sp), Modifier.padding(start = 9.dp), dark)
                 }
