@@ -8,7 +8,7 @@ OwnMusic 01.2027.01 · Developed by Shyam Adsul</p>
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV01.2027.01.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v01.2027.01/OwnMusicV01.2027.01.apk) |
+| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV01.2027.01.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v2027.01.01/OwnMusicV01.2027.01.apk) |
 
 All releases: https://github.com/shyamadsul/OwnMusic/releases
 
@@ -38,7 +38,7 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 Install OwnMusic 01.2027.01 over your existing build to keep your library, playlists, downloads, and settings.
 
 - **Version update.** Bumped the app to `01.2027.01` (`versionCode 20270101`).
-- **Date-version updater comparison.** Updated `Updates.newer()` to normalize `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags to `[year, month, patch]` so future updates compare accurately across year boundaries (and against legacy `2.x.x` versions). Existing `12.2026` builds still use the older parser, so install `01.2027.01` once manually; future updates will be detected automatically.
+- **In-app update compatibility (`2.0.21` & `12.2026`).** Published the GitHub Release under tag `v2027.01.01` (year-first) so existing `2.0.21` and `12.2026` installs automatically detect and install `OwnMusicV01.2027.01.apk` in-app, and updated `Updates.newer()` to normalize both `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags to `[year, month, patch]` so `01.2027.01` recognizes `v2027.01.01` as current and compares future updates accurately across year boundaries.
 - **Live Bass slider.** Changing the Bass boost slider (`0` to `5`) in *Settings → Sound → Playback* now updates sound immediately while dragging instead of waiting for release.
 - **Audio cache & streaming reliability.** Switched partial download tracking in `SongCache` to per-piece offsets so seeking doesn't lose progress, hardened file reopen/close error handling, added a missing-file safeguard, and cancelled superseded stream searches on refresh.
 - **Library import & handoff fixes.** Preserved existing `sound` and `settings` during library import while merging Bluetooth `deviceSounds`, fixed play-history deduplication (`t to i`), isolated concurrent handoff uploads with unique temp files cleaned up on close, and normalized Windows path separators in uploaded filenames.
@@ -96,7 +96,7 @@ Install OwnMusic 01.2027.01 over your existing build to keep your library, playl
 - YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
 - The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
 - Install OwnMusic 01.2027.01 over your existing build and your library, playlists, and settings stay intact.
-- Upgrading from `12.2026` to `01.2027.01` requires a one-time manual APK install because `12.2026`'s older update checker compares the first number numerically (`01 < 12`). Starting with `01.2027.01`, the updated checker handles `MM.YYYY[.RR]` and `YYYY.MM[.RR]` versions across year changes.
+- The GitHub Release uses tag `v2027.01.01` so previous `2.0.21` and `12.2026` builds detect the update automatically inside the app (`2027 > 12` and `2027 > 2`). Once installed, the app reports version `01.2027.01`, recognizes `v2027.01.01` as up to date, and handles both `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags going forward.
 
 ## Build it yourself
 
