@@ -38,6 +38,7 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 Install OwnMusic 01.2027.01 over your existing build to keep your library, playlists, downloads, and settings.
 
 - **Version update.** Bumped the app to `01.2027.01` (`versionCode 20270101`).
+- **Date-version updater comparison.** Updated `Updates.newer()` to normalize `MM.YYYY[.RR]` and `YYYY.MM[.RR]` tags to `[year, month, patch]` so future updates compare accurately across year boundaries (and against legacy `2.x.x` versions). Existing `12.2026` builds still use the older parser, so install `01.2027.01` once manually; future updates will be detected automatically.
 - **Live Bass slider.** Changing the Bass boost slider (`0` to `5`) in *Settings → Sound → Playback* now updates sound immediately while dragging instead of waiting for release.
 - **Audio cache & streaming reliability.** Switched partial download tracking in `SongCache` to per-piece offsets so seeking doesn't lose progress, hardened file reopen/close error handling, added a missing-file safeguard, and cancelled superseded stream searches on refresh.
 - **Library import & handoff fixes.** Preserved existing `sound` and `settings` during library import while merging Bluetooth `deviceSounds`, fixed play-history deduplication (`t to i`), isolated concurrent handoff uploads with unique temp files cleaned up on close, and normalized Windows path separators in uploaded filenames.
@@ -95,6 +96,7 @@ Install OwnMusic 01.2027.01 over your existing build to keep your library, playl
 - YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
 - The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
 - Install OwnMusic 01.2027.01 over your existing build and your library, playlists, and settings stay intact.
+- Upgrading from `12.2026` to `01.2027.01` requires a one-time manual APK install because `12.2026`'s older update checker compares the first number numerically (`01 < 12`). Starting with `01.2027.01`, the updated checker handles `MM.YYYY[.RR]` and `YYYY.MM[.RR]` versions across year changes.
 
 ## Build it yourself
 

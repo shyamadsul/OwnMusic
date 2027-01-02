@@ -658,6 +658,20 @@ class Updates(private val app: Bbm) {
     }
     private fun plain(e: Exception) = if (e is java.net.UnknownHostException) "no connection" else e.message ?: "try again"
     companion object { const val REPO = "shyamadsul/OwnMusic"
-        fun newer(a: String, b: String): Boolean { fun p(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-            val x = p(a); val y = p(b); for (i in 0 until maxOf(x.size, y.size)) { val d = (x.getOrNull(i) ?: 0) - (y.getOrNull(i) ?: 0); if (d != 0) return d > 0 }; return false } }
+        fun newer(a: String, b: String): Boolean {
+            fun parts(v: String): List<Int> {
+                val p = v.trimStart('v', 'V').substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+                // Normalize date versions (MM.YYYY[.RR] or YYYY.MM[.RR]) to [year, month, patch]
+                return when {
+                    p.size in 2..3 && p[0] in 1..12 && p[1] in 2000..2999 ->
+                        listOf(p[1], p[0], p.getOrElse(2) { 0 })
+                    p.size in 2..3 && p[0] in 2000..2999 && p[1] in 1..12 ->
+                        listOf(p[0], p[1], p.getOrElse(2) { 0 })
+                    else -> p
+                }
+            }
+            val x = parts(a); val y = parts(b)
+            for (i in 0 until maxOf(x.size, y.size)) { val d = (x.getOrNull(i) ?: 0) - (y.getOrNull(i) ?: 0); if (d != 0) return d > 0 }
+            return false
+        } }
 }
