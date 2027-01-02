@@ -133,7 +133,7 @@ internal fun numbersCard(
 @Composable
 fun LookBack() { val app = LocalApp.current; val h by app.library.history.collectAsState(); val p = paint; val still = LocalStill.current; var span by rememberSaveable { mutableIntStateOf(1) }
     val today = LocalDate.now(); val zone = ZoneId.systemDefault(); val start = spanStart(span, today)
-    val l = remember(h.size, span, today) { app.library.lookBack(start?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: 0L) }
+    val l = remember(h, span, today) { app.library.lookBack(start?.atStartOfDay(zone)?.toInstant()?.toEpochMilli() ?: 0L) }
     val bars = remember(l, span) { trend(l.days, span, today) }; val hours = remember(l) { l.hours.mapIndexed { i, s -> Stave("", "${hour(i)} to ${hour(i + 1)}", s) } }
     val measure = rememberTextMeasurer(); val font = appTypeface(app, app.library.data.value.settings.appFont)
     // The new numbers come in from the side the hand has pulled them from.
@@ -162,4 +162,4 @@ fun LookBack() { val app = LocalApp.current; val h by app.library.history.collec
                 BoxWithConstraints { val each = if (maxWidth > 640.dp) 4 else 2; Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { facts.chunked(each).forEach { r -> Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) { r.forEach { (i, n, t) -> Fact(i, n, t, Modifier.weight(1f).fillMaxHeight()) } } } } } } }
             item { Box(body) { Column(card) { Bars("When you listen", hours, 96.dp, listOf(hour(0), hour(6), hour(12), hour(18))) } } }
             item { ShelfView(Shelf("Your artists", l.artists.take(15).map { Tile(Card(Kind.Artist, it.id.orEmpty(), it.name, playedFor(it.seconds), it.art)) })) }
-            item { Heading("Your songs") }; val songs = l.songs.take(50).map { x -> Track(x.id!!, x.name, listOf(Ref(x.sub)), art = x.art, source = if (x.id.length == 11) Source.YouTube else if ("archive.org" in x.id || "upload.wikimedia.org" in x.id) Source.Archive else Source.File) }; items(songs.size) { i -> SongRow(songs[i], number = i + 1, sub = "${songs[i].artist} • ${l.songs[i].plays} " + if (l.songs[i].plays == 1) "time" else "times") { app.player.play(songs, i, "Your songs") } } } } }
+            item { Heading("Your songs") }; val rows = l.songs.take(50).mapNotNull { x -> val id = x.id?.takeIf { it.isNotBlank() } ?: return@mapNotNull null; x to Track(id, x.name, listOf(Ref(x.sub)), art = x.art, source = if (id.length == 11) Source.YouTube else if ("archive.org" in id || "upload.wikimedia.org" in id) Source.Archive else Source.File) }; val songs = rows.map { it.second }; items(rows.size, key = { i -> "top-${rows[i].second.id}" }) { i -> val (top, track) = rows[i]; SongRow(track, number = i + 1, sub = "${track.artist} • ${top.plays} " + if (top.plays == 1) "time" else "times") { app.player.play(songs, i, "Your songs") } } } } }

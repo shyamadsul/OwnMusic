@@ -241,7 +241,24 @@ class FfmpegEngine(private val ffmpeg: String, private val cache: SongCache, pri
     }
     @Volatile private var loadSerial = 0L
     private var wasPure = false; /** Where the song stood when it failed. */ @Volatile private var broke = 0L
-    private fun probe(p: Playable): Int? = if (!p.stream.local) null else runCatching { val pr = ProcessBuilder(ffmpeg, "-hide_banner", "-nostdin", "-i", p.stream.url).redirectErrorStream(true).start(); /* The window waits for this: a drive that sleeps must not freeze it. */ pr.onExit().orTimeout(1500, TimeUnit.MILLISECONDS).whenComplete { _, late -> if (late != null) pr.destroyForcibly() }; Regex("Audio:.*?(\\d+) Hz").find(pr.inputStream.bufferedReader().readText())?.groupValues?.get(1)?.toInt() }.getOrNull()
+    private val probedRates = ConcurrentHashMap<String, Int>()
+    private fun probe(p: Playable): Int? {
+        if (!p.stream.local) return null
+        probedRates[p.stream.url]?.let { return it }
+        probeLater(p)
+        return null
+    }
+    private fun probeLater(p: Playable) {
+        if (!p.stream.local || probedRates.containsKey(p.stream.url)) return
+        Thread({
+            val hz = runCatching {
+                val pr = ProcessBuilder(ffmpeg, "-hide_banner", "-nostdin", "-i", p.stream.url).redirectErrorStream(true).start()
+                pr.onExit().orTimeout(1500, TimeUnit.MILLISECONDS).whenComplete { _, late -> if (late != null) pr.destroyForcibly() }
+                Regex("Audio:.*?(\\d+) Hz").find(pr.inputStream.bufferedReader().readText())?.groupValues?.get(1)?.toInt()
+            }.getOrNull()
+            if (hz != null) probedRates[p.stream.url] = hz
+        }, "probe-rate").apply { isDaemon = true; start() }
+    }
     /** Rates that the sound device has turned down. */
     private val refused = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private fun lower(r: Int) = if (r > 48_000) r / 2 else 48_000

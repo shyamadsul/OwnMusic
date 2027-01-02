@@ -23,7 +23,7 @@ fun MinePage() {
     var f by rememberSaveable { mutableIntStateOf(0) }
     val kinds = listOf("Playlists", "Albums", "Artists")
     val playlists = rememberPlaylistShelf(d)
-    val smart = remember(d.liked, d.downloads, hist.size) { app.library.smartLists() }
+    val smart = remember(d.liked, d.downloads, hist) { app.library.smartLists() }
     Rows(Modifier.sweep { w -> val n = f + w; if (n in kinds.indices) { f = n; true } else if (n < 0) { app.nav.go(Page.Explore); true } else { app.nav.spot = true; true } }, contentPadding = pads()) {
         item("top") {
             PageTop("Library", false) {
@@ -111,7 +111,7 @@ fun MineList(what: String) {
     val d by app.library.data.collectAsState()
     val hist by app.library.history.collectAsState()
     val p = paint
-    val smart = remember(what, d.liked, d.downloads, hist.size) {
+    val smart = remember(what, d.liked, d.downloads, hist) {
         if (what.startsWith("smart:")) app.library.smartLists().firstOrNull { it.key == what } else null
     }
     val (title, l) = when {

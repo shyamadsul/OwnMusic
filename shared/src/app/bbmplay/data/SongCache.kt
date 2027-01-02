@@ -94,7 +94,7 @@ class SongCache(private val dir: File, private val scope: CoroutineScope, privat
                 if (i < 0) break
                 // Several pieces in one go while they are missing in a row.
                 val span = synchronized(lock) { if (pieces < 0) 2 else { val e = have.nextSetBit(i).let { if (it < 0) pieces else it }; (e - i).coerceIn(1, 4) } }
-                val had = partialEnd
+                val had = synchronized(lock) { partialAt[i] ?: 0L }
                 try { piece(i, span); fails = 0 } catch (e: CancellationException) { throw e } catch (e: IOException) {
                     currentCoroutineContext().ensureActive()
                     val code = (e as? HttpError)?.code
@@ -104,7 +104,7 @@ class SongCache(private val dir: File, private val scope: CoroutineScope, privat
                         val s = try { renew?.invoke(key) } catch (x: CancellationException) { currentCoroutineContext().ensureActive(); null } catch (_: Exception) { null }
                         if (s != null && !s.local && !s.hls && s.url != url) { url = s.url; headers = s.headers; continue }
                     }
-                    if (partialEnd != had) fails = 0
+                    if (synchronized(lock) { partialAt[i] ?: 0L } != had) fails = 0
                     if (++fails == 1) since = System.nanoTime()
                     // A line that is gone may come back, and until then there is still music in store. Only a clear no, or a song that never began, ends it.
                     val wait = code == null && length > 0 && Streams.offline(e) && System.nanoTime() - since < PATIENCE * 1_000_000
@@ -113,20 +113,35 @@ class SongCache(private val dir: File, private val scope: CoroutineScope, privat
                 }
             }
             // Windows lets no one rename a file that is open: it is closed, put in its place and opened again. Whoever reads waits at the lock for that moment.
-            synchronized(lock) { if (!closed) { file?.close(); try { if (!part.renameTo(done)) { part.copyTo(done, true); part.delete() } } catch (e: IOException) { done.delete(); error = e }; file = RandomAccessFile(if (done.exists()) done else part, "r"); lock.notifyAll() } }
+            synchronized(lock) {
+                if (!closed) {
+                    runCatching { file?.close() }
+                    try {
+                        if (!part.renameTo(done)) { part.copyTo(done, true); part.delete() }
+                    } catch (e: IOException) {
+                        done.delete()
+                        error = e
+                    }
+                    file = runCatching { RandomAccessFile(if (done.exists()) done else part, "r") }
+                        .onFailure { error = error ?: (it as? IOException ?: IOException("Unable to open cached file", it)) }
+                        .getOrNull()
+                    lock.notifyAll()
+                }
+            }
             trim()
         }
         // Some servers cap ranges below PIECE, so one piece may come in several
-        // responses. What lies before this mark in its piece can be read already.
-        @Volatile private var partialEnd = 0L
+        // responses. Track partial progress per piece so seeks don't discard it.
+        private val partialAt = HashMap<Int, Long>()
         /** Where the bytes that can be read without a gap from [at] on come to an end; [at] itself when there are none. */
         private fun ready(at: Long): Long {
             val i = (at / PIECE).toInt(); val n = have.nextClearBit(i); val whole = minOf(length, n.toLong() * PIECE)
-            return maxOf(at, if (partialEnd > whole && partialEnd / PIECE == n.toLong()) partialEnd else whole)
+            val partEnd = partialAt[n] ?: 0L
+            return maxOf(at, if (partEnd > whole && partEnd / PIECE == n.toLong()) partEnd else whole)
         }
         private suspend fun piece(i: Int, span: Int) = runInterruptible(Dispatchers.IO) {
             val base = i.toLong() * PIECE
-            val from = if (partialEnd in base until base + PIECE) partialEnd else base
+            val from = synchronized(lock) { partialAt[i]?.takeIf { it in base until base + PIECE } ?: base }
             val req = Request.Builder().url(url).header("User-Agent", Net.BROWSER).apply { headers.forEach { (k, v) -> header(k, v) } }.header("Range", "bytes=$from-${base + span.toLong() * PIECE - 1}").build()
             Net.media.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) throw HttpError(r.code, url)
@@ -154,8 +169,13 @@ class SongCache(private val dir: File, private val scope: CoroutineScope, privat
                         file!!.seek(offset)
                         file!!.write(buf, 0, need)
                         offset += need
-                        partialEnd = offset
-                        if (offset == pieceEnd) have.set(at); lock.notifyAll()
+                        if (offset == pieceEnd) {
+                            have.set(at)
+                            partialAt.remove(at)
+                        } else {
+                            partialAt[at] = offset
+                        }
+                        lock.notifyAll()
                     }
                     // The listener jumped somewhere else: go there first.
                     if (!whole && synchronized(lock) { want !in i..at + 4 && !have[want] }) return@runInterruptible
@@ -178,7 +198,21 @@ class SongCache(private val dir: File, private val scope: CoroutineScope, privat
         fun hold() = synchronized(lock) { readers++; touched = System.currentTimeMillis() }
         fun drop() = synchronized(lock) { readers--; touched = System.currentTimeMillis() }
         /** Waits for the whole song. */
-        suspend fun whole(progress: (Float) -> Unit): File { while (!complete || !done.exists()) { if (synchronized(lock) { closed }) throw IOException("Download closed"); error?.let { throw it }; progress(synchronized(lock) { if (pieces <= 0) 0f else have.cardinality().toFloat() / pieces }); delay(200) }; return done }
+        suspend fun whole(progress: (Float) -> Unit): File {
+            var missingSince = 0L
+            while (!complete || !done.exists()) {
+                if (synchronized(lock) { closed }) throw IOException("Download closed")
+                error?.let { throw it }
+                if (complete && !done.exists()) {
+                    val now = System.currentTimeMillis()
+                    if (missingSince == 0L) missingSince = now
+                    else if (now - missingSince > 2000L) throw IOException("Cached file is missing")
+                } else missingSince = 0L
+                progress(synchronized(lock) { if (pieces <= 0) 0f else have.cardinality().toFloat() / pieces })
+                delay(200)
+            }
+            return done
+        }
         fun close() { job.cancel(); synchronized(lock) { if (closed) return; closed = true; runCatching { file?.close() }; lock.notifyAll() }; if (part.exists()) part.delete() }
     }
 }

@@ -47,11 +47,17 @@ class Handoff(private val dir: File, private val host: Inet4Address? = where(), 
                 if (!MessageDigest.isEqual(head["x-code"].orEmpty().toByteArray(), code.toByteArray())) { answer(c, "403 Forbidden", "That is not the code on the television."); if (++wrong >= 8) close(); return }
                 val size = head["content-length"]?.toLongOrNull() ?: return answer(c, "411 Length Required", "Nothing was sent.")
                 if (size !in 1..MAX) return answer(c, "413 Too Large", "This file is too large. Unpack it and send the playlist file inside.")
-                val name = head["x-name"]?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.substringAfterLast('/')?.take(200)
+                val name = head["x-name"]?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.substringAfterLast('/')?.substringAfterLast('\\')?.take(200)
                 if (name == null && size > 1_000_000) return answer(c, "413 Too Large", "Send a long list as a file.")
-                dir.mkdirs(); val f = File(dir, "handoff.bin"); var left = size; val b = ByteArray(65536)
-                f.outputStream().use { o -> while (left > 0) { val n = s.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) throw java.io.EOFException(); o.write(b, 0, n); left -= n } }
-                if (name == null) { val t = f.readText(); f.delete(); link(t) } else file(Picked(name) { f.inputStream() })
+                dir.mkdirs(); val f = File.createTempFile("handoff-", ".bin", dir); var left = size; val b = ByteArray(65536)
+                try {
+                    f.outputStream().use { o -> while (left > 0) { val n = s.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) throw java.io.EOFException(); o.write(b, 0, n); left -= n } }
+                } catch (e: Exception) { f.delete(); throw e }
+                if (name == null) { val t = try { f.readText() } finally { f.delete() }; link(t) }
+                else file(Picked(name) {
+                    val raw = f.inputStream()
+                    object : java.io.FilterInputStream(raw) { override fun close() { try { super.close() } finally { f.delete() } } }
+                })
                 answer(c, "200 OK", "Sent. Look at the television.")
             }
             else -> answer(c, "404 Not Found", "Nothing here.")

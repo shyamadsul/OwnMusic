@@ -35,9 +35,9 @@ class Listens(private val dir: File, private val token: () -> String?, private v
             catch (e: CancellationException) { throw e }
             catch (e: HttpError) { when { e.code == 401 || e.code == 403 -> return "The token was not accepted"
                 // Something in there is refused for ever: found by asking one at a time, and only that one is dropped.
-                e.code == 400 && some.size > 1 -> { size = 1; continue }; e.code == 400 -> {}; else -> return "ListenBrainz is not answering. Your songs wait here" } }
+                e.code == 400 && some.size > 1 -> { size = 1; continue }; e.code == 400 -> { Diagnostics.log("ListenBrainz", "Dropped rejected listen (HTTP 400): ${some.first().title}") }; else -> return "ListenBrainz is not answering. Your songs wait here" } }
             catch (_: Exception) { return "No connection. Your songs wait here" }
-            withContext(Dispatchers.IO) { gate.withLock { keep(load() - some.toSet()) } } }
+            withContext(Dispatchers.IO) { gate.withLock { val cur = load().toMutableList(); for (x in some) cur.remove(x); keep(cur) } } }
         @Suppress("UNREACHABLE_CODE") null }
 
     private fun of(t: Track, at: Long): Listen? { val a = t.artists.joinToString(", ") { it.name }.trim(); return if (t.live || t.title.isBlank() || a.isBlank()) null else Listen(at, t.title, a, t.album?.name?.takeIf { it.isNotBlank() && it != "<unknown>" }, t.seconds, t.id.takeIf { t.source == Source.YouTube }) }

@@ -11,7 +11,10 @@ class LoadService : Service() {
     override fun onBind(i: Intent?) = null
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { val app = (application as BbmApplication).bbm
         when (i?.action) { "pause" -> { app.downloads.pauseAll(); app.updates.stop() }; "go" -> app.downloads.retry(); "stop" -> { app.downloads.clear(); app.updates.stop() } }
-        val l = last; runCatching { val n = picture(this, l ?: Loading(1, "OwnMusic", 0f, 0, false)); if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, n); live = true }
+        val l = last
+        val started = runCatching { val n = picture(this, l ?: Loading(1, "OwnMusic", 0f, 0, false)); if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, n) }.isSuccess
+        live = started
+        if (!started) up = false
         if (l == null) { @Suppress("DEPRECATION") stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(id) }
         return START_NOT_STICKY }
     /** Android gives such work some hours a day; what is left goes on when the app is open. */
@@ -23,7 +26,10 @@ class LoadService : Service() {
         private fun open(c: Context) = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java).putExtra("downloads", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         private fun builder(c: Context, way: String) = @Suppress("DEPRECATION") (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, way) else Notification.Builder(c)).setSmallIcon(R.drawable.ic_load).setContentIntent(open(c)).setColor(0xFF6A5CFF.toInt())
         private fun picture(c: Context, l: Loading): Notification { ways(c)
-            fun act(a: String, name: String, icon: Int) = Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c, icon), name, PendingIntent.getService(c, a.hashCode(), Intent(c, LoadService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)).build()
+            fun act(a: String, name: String, icon: Int): Notification.Action {
+                val code = when (a) { "pause" -> 11; "go" -> 12; "stop" -> 13; else -> 10 }
+                return Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c, icon), name, PendingIntent.getService(c, code, Intent(c, LoadService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)).build()
+            }
             val share = (l.share * 100).toInt().coerceIn(0, 100)
             val b = builder(c, WAY).apply {
                 if (l.update) setContentIntent(PendingIntent.getActivity(c, 108, Intent(c, MainActivity::class.java).putExtra("update", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))

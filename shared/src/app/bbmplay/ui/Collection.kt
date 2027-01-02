@@ -5,7 +5,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
@@ -55,6 +55,14 @@ private fun CollectionPage(
     BoxWithConstraints {
         val wide = maxWidth > 700.dp
         val shown = if (find.isBlank()) tracks else tracks.filter { it.title.contains(find, true) || it.artist.contains(find, true) }
+        val trackKeys = remember(shown) {
+            val seen = HashMap<String, Int>()
+            shown.map { t ->
+                val n = (seen[t.id] ?: 0) + 1
+                seen[t.id] = n
+                if (n == 1) "track:${t.id}" else "track:${t.id}#$n"
+            }
+        }
         val size = if (wide) 240.dp else (maxWidth * 0.58f).coerceAtMost(280.dp)
         // Optional drag-to-reorder for the user's own playlists (mirrors QueuedSongs).
         val drags = reorder != null && !tv && !picks.active && find.isBlank() && shown.size > 1 && state is Load.Done
@@ -184,7 +192,7 @@ private fun CollectionPage(
                 }
                 if (state is Load.Busy) item("busy") { Busy() }
                 if (state is Load.Failed) item("failed") { Sorry(state.why, again = again) }
-                items(shown.size, { "track:" + it + ":" + shown[it].id }) { i ->
+                items(shown.size, key = { trackKeys[it] }) { i ->
                     val t = shown[i]
                     val step = st.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 1 + held }?.size?.toFloat() ?: with(density) { 70.dp.toPx() }
                     val gap by animateFloatAsState(when { held < 0 -> 0f; i > held && i <= goal -> -step; i < held && i >= goal -> step; else -> 0f }, if (held < 0 || LocalStill.current) snap() else tween(130), label = "colGap")

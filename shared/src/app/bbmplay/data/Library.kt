@@ -285,12 +285,12 @@ class Library(private val dir: File, private val scope: CoroutineScope) {
             liked = (d.liked + o.liked).distinctBy { it.id }, saved = (d.saved + o.saved).distinctBy { it.id }, stations = (d.stations + o.stations).distinctBy { it.id }, recent = (d.recent + o.recent).distinctBy { it.id }.take(200),
             recentContexts = (d.recentContexts + o.recentContexts).distinctBy { it.id }.take(24),
             playlists = d.playlists.map { p -> o.playlists.firstOrNull { it.id == p.id }?.let { q -> p.copy(tracks = (p.tracks + q.tracks).distinctBy { it.id }) } ?: p } + o.playlists.filter { q -> d.playlists.none { it.id == q.id } },
-            curves = (d.curves + o.curves).distinctBy { it.name }, sounds = (d.sounds + o.sounds).distinctBy { it.name }, sound = o.sound, settings = o.settings.copy(musicFolders = d.settings.musicFolders, chosenFoldersOnly = d.settings.chosenFoldersOnly, downloadPlace = d.settings.downloadPlace, volume = d.settings.volume, homeSound = d.settings.homeSound, dns = d.settings.dns, translate = d.settings.translate, listenHost = d.settings.listenHost, deviceSounds = d.settings.deviceSounds + o.settings.deviceSounds), hidden = d.hidden + o.hidden) }
+            curves = (d.curves + o.curves).distinctBy { it.name }, sounds = (d.sounds + o.sounds).distinctBy { it.name }, sound = d.sound, settings = d.settings.copy(deviceSounds = d.settings.deviceSounds + o.settings.deviceSounds), hidden = d.hidden + o.hidden) }
         // An older backup may bring its copies along.
         change { d -> val (lists, put) = combineCopies(d.playlists) { it.id !in here }; d.copy(playlists = lists, combined = d.combined + put) }
         // Importing a backup never opts this device into a third-party resolver.
         Net.configureDns(_data.value.settings)
-        val have = history.value.mapTo(HashSet()) { it.t }; val add = b.plays.filter { it.t !in have }
+        val have = history.value.mapTo(HashSet()) { it.t to it.i }; val add = b.plays.filter { (it.t to it.i) !in have }
         if (add.isNotEmpty()) { _history.value = (history.value + add).sortedBy { it.t }; scope.launch(Dispatchers.IO) { synchronized(plays) { plays.writeText(history.value.joinToString("\n", postfix = "\n") { json.encodeToString(it) }) } } }
         return data.value.let { it.liked.size + it.playlists.size + it.saved.size } - before
     }

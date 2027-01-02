@@ -183,18 +183,18 @@ class MainActivity : ComponentActivity() {
     /** As smooth as the screen can be, at the size it has now; asked again when the app moves to another screen or is unfolded. */
     @Suppress("DEPRECATION") private fun swift() { runCatching { val d = windowManager.defaultDisplay; val m = d.mode; d.supportedModes.filter { it.physicalWidth == m.physicalWidth && it.physicalHeight == m.physicalHeight }.maxByOrNull { it.refreshRate }?.takeIf { !BuildConfig.TV && it.refreshRate > m.refreshRate + 1 }?.let { best -> window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId } } } }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); swift() }
-    private fun read(i: Intent?) { i ?: return; if (i.getBooleanExtra("player", false)) app.nav.show(); if (i.getBooleanExtra("update", false)) { i.removeExtra("update"); Lookout.quiet(this); app.nav.open = false; app.nav.spot = false; app.scope.launch { app.updates.look(false); if (app.updates.found == null) app.updates.note?.let(app::say) } }; if (i.getBooleanExtra("downloads", false)) app.nav.go(Page.Mine2("downloads"))
+    private fun read(i: Intent?) { i ?: return; if (i.getBooleanExtra("player", false)) app.nav.show(); if (i.getBooleanExtra("update", false)) { i.removeExtra("update"); Lookout.quiet(this); app.nav.open = false; app.nav.spot = false; app.scope.launch { app.updates.look(false); if (app.updates.found == null) app.updates.note?.let(app::say) } }; if (i.getBooleanExtra("downloads", false)) { i.removeExtra("downloads"); app.nav.go(Page.Mine2("downloads")) }
         when (i.getStringExtra("go")) { "search" -> { app.nav.open = false; app.nav.spot = true }; "station", "resume" -> app.continueListening(); "liked" -> app.nav.go(Page.Mine2("liked")) }; i.removeExtra("go")
         val t = if (i.action == Intent.ACTION_VIEW) i.dataString else if (i.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT) else null; if (t != null && !app.link(t)) app.say("This link can't be opened here")
         if (i.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) { val q = i.getStringExtra(SearchManagerQuery).orEmpty(); app.scope.launch { runCatching { if (q.isBlank()) app.continueListening() else YtMusic.search(q, SearchKind.Songs).entries.filterIsInstance<Song>().firstOrNull()?.let { app.player.playRadio(it.track, "Search: $q") } } } } }
     override fun onStart() { super.onStart(); (application as BbmApplication).curtain.open() }
     override fun onUserInteraction() { super.onUserInteraction(); (application as BbmApplication).curtain.rise() }
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) (application as BbmApplication).curtain.let { if (isFinishing) it.fall() else it.gone() }; app.scope.launch(Dispatchers.IO) { app.library.save() }; /* A place found in the app while paused shows on the home screen too. */ if (!BuildConfig.TV) app.scope.launch { Widget.draw(applicationContext, app) } }
-    override fun onDestroy() { if (droid.activity === this) droid.activity = null; super.onDestroy() }
+    override fun onDestroy() { allowed?.complete(false); allowed = null; if (isFinishing) { fileDone = null; textDone = null; saving = null; heard = null; folder = null }; if (droid.activity === this) droid.activity = null; super.onDestroy() }
     fun open(f: (String) -> Unit) { textDone = f; runCatching { pick.launch(arrayOf("*/*")) }.onFailure { app.say("No file picker on this device") } }
     fun write(name: String, text: String, f: (Boolean) -> Unit) { saving = text to f; runCatching { val type = when (name.substringAfterLast(".")) { "csv" -> "text/csv"; "txt" -> "text/plain"; else -> "application/json" }; save.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE,name)) }.onFailure { app.say("No file picker on this device") } }
     fun hear(f: (String) -> Unit) { heard = f; runCatching { voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH).putExtra(RecognizerIntent.EXTRA_PROMPT, "A song, an artist or a line you remember")) }.onFailure { app.say("This device has no speech recognition") } }
-    suspend fun allow(vararg p: String): Boolean { if (p.any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) return true; val d = CompletableDeferred<Boolean>(); allowed = d; permit.launch(arrayOf(*p)); return d.await() }
+    suspend fun allow(vararg p: String): Boolean { if (p.any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) return true; allowed?.complete(false); val d = CompletableDeferred<Boolean>(); allowed = d; permit.launch(arrayOf(*p)); return d.await() }
     private companion object { const val SearchManagerQuery = "query" }
 }
 @androidx.compose.runtime.Composable private fun StateFlow<LibraryData>.collectAsStateIn(): LibraryData { val s = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(value) }; androidx.compose.runtime.LaunchedEffect(this) { collect { s.value = it } }; return s.value }
@@ -317,17 +317,32 @@ class Droid(private val c: Context) : Platform, CarOptions {
     // ---- yt-dlp and a small FFmpeg of our own (packaging/sound.sh) travel with the app
     private val once = Mutex(); private var ready = false
     private suspend fun ready() = once.withLock { if (!ready) { withContext(Dispatchers.IO) { YoutubeDL.init(c) }; ready = true } }
-    private val renewing = Mutex()
+    private val readerLock = java.util.concurrent.locks.ReentrantReadWriteLock()
+    private val renewing = java.util.concurrent.atomic.AtomicBoolean(false)
     /** The reader that is here is asked at once. A newer one is fetched afterwards, or right away when this one finds nothing. */
     override suspend fun second(id: String): List<Stream> { ready(); val p = c.getSharedPreferences("reader", 0)
         val due = System.currentTimeMillis() - p.getLong("at", 0) > 3 * 86_400_000L
-        fun renew() = (c as BbmApplication).bbm.scope.async(Dispatchers.IO) { renewing.withLock { runCatching { YoutubeDL.updateYoutubeDL(c, YoutubeDL.UpdateChannel.STABLE) }.onSuccess { p.edit().putLong("at", System.currentTimeMillis()).apply() } }; Unit }
+        fun renew() = (c as BbmApplication).bbm.scope.async(Dispatchers.IO) {
+            if (!renewing.compareAndSet(false, true)) return@async
+            try {
+                if (readerLock.writeLock().tryLock()) {
+                    try {
+                        runCatching { YoutubeDL.updateYoutubeDL(c, YoutubeDL.UpdateChannel.STABLE) }
+                            .onSuccess { p.edit().putLong("at", System.currentTimeMillis()).apply() }
+                    } finally { readerLock.writeLock().unlock() }
+                }
+            } finally { renewing.set(false) }
+        }
         val got = try { ask(id) } catch (e: CancellationException) { throw e } catch (e: Exception) { if (!due) throw e; emptyList() }
         if (!due) return got
         val job = renew(); if (got.isNotEmpty()) return got
         withTimeoutOrNull(25_000) { job.await() }; return ask(id) }
     private suspend fun ask(id: String): List<Stream> { val run = java.util.UUID.randomUUID().toString()
-        return try { renewing.withLock { runInterruptible(Dispatchers.IO) { parseReader(YoutubeDL.execute(YoutubeDLRequest("https://www.youtube.com/watch?v=$id").addOption("--dump-single-json").addOption("--no-playlist").addOption("--no-warnings").addOption("--socket-timeout", "10").apply { Net.proxy?.let { x -> addOption("--proxy", x.full) } }, run, null).out) } } } finally { YoutubeDL.destroyProcessById(run) } }
+        return try { runInterruptible(Dispatchers.IO) {
+            val lock = readerLock.readLock(); lock.lock()
+            try { parseReader(YoutubeDL.execute(YoutubeDLRequest("https://www.youtube.com/watch?v=$id").addOption("--dump-single-json").addOption("--no-playlist").addOption("--no-warnings").addOption("--socket-timeout", "10").apply { Net.proxy?.let { x -> addOption("--proxy", x.full) } }, run, null).out) }
+            finally { lock.unlock() }
+        } } finally { YoutubeDL.destroyProcessById(run) } }
     private fun start(a: List<String>, joined: Boolean = false): java.lang.Process { val p = ProcessBuilder(listOf(File(c.applicationInfo.nativeLibraryDir, "libffmpeg.so").path, "-nostdin") + a).redirectErrorStream(joined); p.environment()["TMPDIR"] = c.cacheDir.path; return p.start() }
     private fun ffmpeg(a: List<String>): Boolean { val x = start(a, true); x.inputStream.readBytes(); return x.waitFor() == 0 }
     // ---- where songs are kept: the music folder, cards and USB sticks by name, or any folder the user points at
@@ -364,8 +379,17 @@ class Droid(private val c: Context) : Platform, CarOptions {
     private val box = c.getSharedPreferences("private", 0)
     private fun key(): SecretKey { val k = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }; (k.getKey("bbm", null) as? SecretKey)?.let { return it }; return KeyGenerator.getInstance("AES", "AndroidKeyStore").apply { init(KeyGenParameterSpec.Builder("bbm", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build()) }.generateKey() }
     private val open = HashMap<String, String?>()
-    override fun secret(key: String): String? = open.getOrPut(key) { box.getString(key, null)?.let { s -> runCatching { val b = Base64.decode(s, 0); Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12)); String(doFinal(b, 12, b.size - 12)) } }.getOrNull() } }
-    override fun secret(key: String, value: String?) { open[key] = value; if (value == null) box.edit().remove(key).apply() else { val x = Cipher.getInstance("AES/GCM/NoPadding"); x.init(Cipher.ENCRYPT_MODE, key()); box.edit().putString(key, Base64.encodeToString(x.iv + x.doFinal(value.toByteArray()), Base64.NO_WRAP)).apply() } }
+    override fun secret(key: String): String? = synchronized(open) {
+        if (open.containsKey(key)) return@synchronized open[key]
+        val v = box.getString(key, null)?.let { s -> runCatching { val b = Base64.decode(s, 0); Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12)); String(doFinal(b, 12, b.size - 12)) } }.getOrNull() }
+        open[key] = v
+        v
+    }
+    override fun secret(key: String, value: String?) = synchronized(open) {
+        open[key] = value
+        if (value == null) box.edit().remove(key).apply()
+        else { val x = Cipher.getInstance("AES/GCM/NoPadding"); x.init(Cipher.ENCRYPT_MODE, key()); box.edit().putString(key, Base64.encodeToString(x.iv + x.doFinal(value.toByteArray()), Base64.NO_WRAP)).apply() }
+    }
 
     override fun updateFile(names: List<String>) = names.firstOrNull { it.endsWith(".apk") && ("Android-TV" in it) == BuildConfig.TV }
     override fun install(file: File) { Lookout.quiet(c); val app = (c as BbmApplication).bbm; app.scope.launch { if (withContext(Dispatchers.IO) { runCatching { Installer.start(c, file) } }.isFailure) { app.updates.over(null); if (!Installer.window(c, file)) app.updates.over("Android's installer didn't open") } } }

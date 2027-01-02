@@ -142,8 +142,10 @@ class Car(private val c: Context) {
         if (!allowed()) return null
         val audio = c.getSystemService(AudioManager::class.java) ?: return null
         val adapter = c.getSystemService(BluetoothManager::class.java)?.adapter
-        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER }
+        val devices = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        return (devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+            ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER }
+            ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLE_HEADSET })
             ?.let { route ->
                 route.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() }
                     ?: if (Build.VERSION.SDK_INT >= 28 && adapter != null && android.bluetooth.BluetoothAdapter.checkBluetoothAddress(route.address)) {

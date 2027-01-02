@@ -2,13 +2,13 @@
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>
 Android phones and tablets (<code>arm64-v8a</code>)<br>
-OwnMusic V12.2026 · Developed by Shyam Adsul</p>
+OwnMusic 01.2027.01 · Developed by Shyam Adsul</p>
 
-## Download OwnMusic V12.2026
+## Download OwnMusic 01.2027.01
 
 | Device | File |
 | --- | --- |
-| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV12.2026.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v12.2026/OwnMusicV12.2026.apk) |
+| Android phone or tablet (`arm64-v8a`, Android 8 or newer) | [OwnMusicV01.2027.01.apk](https://github.com/shyamadsul/OwnMusic/releases/download/v01.2027.01/OwnMusicV01.2027.01.apk) |
 
 All releases: https://github.com/shyamadsul/OwnMusic/releases
 
@@ -33,11 +33,22 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 </tr>
 </table>
 
-## What's new in OwnMusic V12.2026
+## What's new in OwnMusic 01.2027.01
 
-Install OwnMusic V12.2026 over your existing build to keep your library, playlists, downloads, and settings.
+Install OwnMusic 01.2027.01 over your existing build to keep your library, playlists, downloads, and settings.
 
-- **New OwnMusic logo & branding.** Replaced the launcher icon, monochrome vector icon, TV banner, widgets, notifications, desktop icons, in-app badge, and README branding with the new glowing OwnMusic vinyl waveform logo.
+- **Version update.** Bumped the app to `01.2027.01` (`versionCode 20270101`).
+- **Live Bass slider.** Changing the Bass boost slider (`0` to `5`) in *Settings → Sound → Playback* now updates sound immediately while dragging instead of waiting for release.
+- **Audio cache & streaming reliability.** Switched partial download tracking in `SongCache` to per-piece offsets so seeking doesn't lose progress, hardened file reopen/close error handling, added a missing-file safeguard, and cancelled superseded stream searches on refresh.
+- **Library import & handoff fixes.** Preserved existing `sound` and `settings` during library import while merging Bluetooth `deviceSounds`, fixed play-history deduplication (`t to i`), isolated concurrent handoff uploads with unique temp files cleaned up on close, and normalized Windows path separators in uploaded filenames.
+- **Bluetooth & updater safety.** Avoided overwriting manual EQ tweaks on Bluetooth disconnect, re-applied Bluetooth profiles after exiting car mode, prioritized A2DP/BLE speaker/BLE headset detection, logged HTTP `400` dropped ListenBrainz listens with exact single-occurrence queue removal, and cleaned old update files only after verifying the new download (with a `copyTo` fallback).
+- **Android stability & concurrency.** Synchronized the secret cache, replaced the shared `renewing` mutex with a `ReentrantReadWriteLock` + `AtomicBoolean` so playback lookups don't block, completed pending permission requests and cleared picker callbacks on finishing `onDestroy()`, reset `LoadService` state when `startForeground` fails, replaced `hashCode()` `PendingIntent` request codes in `LoadService` and `Widget` with fixed mappings, and consumed the `"downloads"` intent extra.
+- **UI polish & desktop fixes.** Fixed nullable ID handling in *In numbers* (`LookBack`), refreshed `WaveBar` every 4 seconds instead of every playback tick, narrowed `NowPlaying` state collection and fixed analyzer warnings, stabilized playlist drag-to-reorder keys, fixed `Home` seed and smart-playlist cache keys, cached `ffmpeg` sample-rate probing off-lock, and wrapped Windows SMTC COM `free()` calls in `try/finally`.
+
+<details>
+<summary>Previous highlights (V12.2026)</summary>
+
+- **New OwnMusic logo & branding.** Replaced the launcher icon, monochrome vector icon, TV banner, widgets, notifications, desktop icons, in-app badge, and README branding with the glowing OwnMusic vinyl waveform logo.
 - **Version update.** Bumped the full app to `12.2026` (`versionCode 202612`) with support for both `v` and `V` prefixes in GitHub release tags and updates served from `shyamadsul/OwnMusic`.
 - **Bass boost slider (0–5).** Added a Bass slider under *Settings → Sound → Playback* (`0` to `5`, step `0.5`) that auto-enables Studio sound when raised above `0`.
 - **Smooth karaoke wipe & waveform seek bar.** Unlocked fluid progress-wipe fill on line-synced lyrics and upgraded `WaveBar` to rounded vertical waveform bars with played/buffered states and drag scrubbing.
@@ -47,6 +58,8 @@ Install OwnMusic V12.2026 over your existing build to keep your library, playlis
 - **Player controls & audio profiles.** Added an active A–B loop pill on Now Playing, quick `−100 ms / +100 ms` lyrics timing nudge buttons, and automatic per-Bluetooth-device EQ profile switching under *Settings → Sound*.
 - **Jump back in & diagnostics.** Added a recently opened albums/playlists/concerts shelf on Home and an in-app diagnostics log viewer (Copy/Clear) under *Settings → Updates*.
 - **Performance & stability.** Narrowed Compose state slices, extended the frame-rate watchdog beyond TV with a *Reduce visual effects* toggle, added stable lazy-list keys, fixed PiP request-code collisions, enforced `Locale.ROOT` formatting, removed unsafe `!!` checks, and split `Pages.kt` into focused files.
+
+</details>
 
 ## Music from everywhere
 
@@ -81,7 +94,7 @@ Install OwnMusic V12.2026 over your existing build to keep your library, playlis
 
 - YouTube Music itself is not lossless, up to about 160 kbps. True lossless comes from your own files, your own server, the FLAC concerts and FLAC radio stations.
 - The app talks directly to the services it plays from. It has no server of its own, no advertising and no tracking.
-- Install OwnMusic V12.2026 over your existing build and your library, playlists, and settings stay intact.
+- Install OwnMusic 01.2027.01 over your existing build and your library, playlists, and settings stay intact.
 
 ## Build it yourself
 

@@ -152,24 +152,29 @@ class Bbm(val platform: Platform) {
     /** Name of the currently connected Bluetooth audio output (headphones, earbuds, speaker), if known. */
     var audioDevice by mutableStateOf<String?>(null)
     private var devicePrevSound: SoundSettings? = null
+    private var appliedProfileSound: SoundSettings? = null
     private var activeProfileDevice: String? = null
     fun onAudioDevice(name: String?) {
         val clean = name?.trim()?.takeIf { it.isNotEmpty() }
-        if (clean == audioDevice) return
         audioDevice = clean
         if (car) return
         val d = library.data.value
         val wanted = clean?.let { d.settings.deviceSounds[it] }
         if (wanted != null && wanted.isNotEmpty()) {
+            if (activeProfileDevice == clean) return
             if (activeProfileDevice == null) devicePrevSound = d.sound
             activeProfileDevice = clean
+            val target = sound(wanted, d.sound)
+            appliedProfileSound = target
             Diagnostics.log("Audio", "Applied profile '$wanted' for '$clean'")
-            library.sound { sound(wanted, it) }
+            library.sound { target }
         } else if (activeProfileDevice != null) {
             val prev = devicePrevSound
+            val applied = appliedProfileSound
             activeProfileDevice = null
             devicePrevSound = null
-            if (prev != null) {
+            appliedProfileSound = null
+            if (prev != null && (applied == null || d.sound == applied)) {
                 Diagnostics.log("Audio", "Restored previous sound after disconnecting BT profile")
                 library.sound { prev }
             }
@@ -484,7 +489,7 @@ fun Bbm.soundNow(): String? { val d = library.data.value; val s = d.sound; if (!
 /** The car has come or gone: its sound comes and goes with it. */
 fun Bbm.inCar(on: Boolean) { car = on; val d = library.data.value; val x = d.settings
     if (on) { if (x.carSound.isNotEmpty() && x.homeSound == null) { val was = d.sound; library.settings { it.copy(homeSound = was) }; library.sound { sound(x.carSound, it) } }; if (x.carPlay && player.queue.value.current != null && !player.state.value.playing) player.resume() }
-    else x.homeSound?.let { was -> library.sound { was }; library.settings { it.copy(homeSound = null) } } }
+    else { x.homeSound?.let { was -> library.sound { was }; library.settings { it.copy(homeSound = null) } }; onAudioDevice(audioDevice) } }
 
 /** Songs to keep: a few side by side, each with its size, speed and time left; every one can be stopped and taken up again. */
 class Downloads(private val app: Bbm) {
@@ -635,7 +640,7 @@ class Updates(private val app: Bbm) {
             try {
                 val part = File(dir, "${r.version}-${r.file}.part"); val f = File(dir, r.file)
                 withContext(Dispatchers.IO) {
-                    dir.mkdirs(); dir.listFiles()?.filter { it != part }?.forEach { it.deleteRecursively() }; if (part.length() > r.size) part.delete(); var misses = 0; var furthest = part.length()
+                    dir.mkdirs(); if (part.length() > r.size) part.delete(); var misses = 0; var furthest = part.length()
                     while (part.length() < r.size) try { val from = part.length()
                         Net.media.newCall(Net.request(r.url, if (from > 0) mapOf("Range" to "bytes=$from-") else emptyMap())).execute().use { x -> if (!x.isSuccessful) throw HttpError(x.code, r.url); val on = x.code == 206
                             if (on && x.header("Content-Range")?.startsWith("bytes $from-") != true) throw java.io.IOException("Unexpected update range")
@@ -643,7 +648,8 @@ class Updates(private val app: Bbm) {
                             java.io.FileOutputStream(part, on).use { o -> val i = x.body.byteStream(); while (true) { val k = i.read(b); if (k < 0) { if (n < r.size) throw java.io.EOFException("Incomplete update"); break }; ensureActive(); if (n + k > r.size) throw java.io.IOException("Unexpected update size"); o.write(b, 0, k); n += k; if (n > furthest) { furthest = n; misses = 0 }; val now = System.nanoTime(); if (now - told > 200_000_000L || n >= r.size) { told = now; val dt = (now - at) / 1e9; if (dt > 0.5) { val v = (n - mark) / dt; pace = if (pace == 0.0) v else pace * 0.6 + v * 0.4; mark = n; at = now }; val s = pace.toLong(); withContext(Dispatchers.Main) { got = n; speed = s; progress = (n.toFloat() / r.size.coerceAtLeast(1)).coerceIn(0f, 1f); if ((hand || app.platform.form != Form.Desk) && app.downloads.jobs.isEmpty()) app.platform.loading(Loading(1, "OwnMusic ${r.version}", progress ?: 0f, s, false, update = true)) } } } } }
                         if (part.length() < r.size) throw java.io.IOException("The network stopped") } catch (e: CancellationException) { throw e } catch (e: java.io.IOException) { ensureActive(); if (++misses > 5) throw e; delay(1500L * misses) }
                     ensureActive(); if (sum(part) != r.sha) { part.delete(); withContext(Dispatchers.Main) { got = 0 }; throw java.io.IOException("The file arrived damaged") }
-                    f.delete(); if (!part.renameTo(f)) throw java.io.IOException("There is no room for the file")
+                    f.delete(); if (!part.renameTo(f)) { part.copyTo(f, true); part.delete() }
+                    dir.listFiles()?.filter { it != f }?.forEach { it.deleteRecursively() }
                 }
                 ready = f; if (hand && app.platform.front) install() else offer()
             } catch (e: CancellationException) { throw e } catch (e: Exception) { if (hand) note = "The update didn't arrive: ${plain(e)}" }

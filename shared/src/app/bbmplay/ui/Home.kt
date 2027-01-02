@@ -69,7 +69,7 @@ private fun HomeFeed(regionKey: String) {
     val repeat = remember(lately) {
         lately.songs.filter { it.plays > 1 && it.id?.length == 11 }.take(12).map { x -> Track(x.id!!, x.name, listOf(Ref(x.sub)), art = x.art) }
     }
-    val seed = remember(hist.size / 5) {
+    val seed = remember(hist.size / 5, hist.isEmpty()) {
         hist.takeLast(40).filter { it.i.length == 11 }.groupBy { it.a }.maxByOrNull { it.value.size }?.value?.last()
     }
     // A page of songs one has not heard yet, near to all that one loves; made anew each morning, afternoon and evening.

@@ -111,7 +111,14 @@ private fun waveProfile(id: String, count: Int): FloatArray {
 @Composable fun WaveBar(modifier: Modifier = Modifier, slim: Boolean = false, tall: Dp = if (slim) 28.dp else 44.dp) { val app = LocalApp.current; val p = paint; val tv = LocalForm.current == Form.Tv; val pos = rememberPosition(if (tv) 500 else if (slim) 160 else 100); val s by app.player.state.collectAsState(); val q by app.player.queue.collectAsState(); val drag = remember(q.current?.id) { mutableStateOf<Float?>(null) }; var focus by remember { mutableStateOf(false) }; val id = q.current?.id.orEmpty(); val live = q.current?.live == true
     val dur = remember(id, s.stream, s.waiting) { app.player.durationMs }.let { if (it > 0) it else app.player.durationMs }; val fat = animateFloatAsState(if (drag.value != null || focus) 1f else 0f, Springs.settle, label = "fat")
     val barsCount = if (slim) 38 else 58
-    val bars = remember(id, barsCount, pos.value / 4000L) { waveProfile(id, barsCount) }
+    var bars by remember(id, barsCount) { mutableStateOf(waveProfile(id, barsCount)) }
+    LaunchedEffect(id, barsCount, s.playing) {
+        if (!s.playing) return@LaunchedEffect
+        while (true) {
+            delay(4000L)
+            bars = waveProfile(id, barsCount)
+        }
+    }
 
     val skips = remember { Skips() }; val sec = remember { derivedStateOf { pos.value / 1000 * 1000 } }; val wound = remember { longArrayOf(0) }
     Column(modifier) {
@@ -423,8 +430,8 @@ fun TitleBlock(t: Track, big: Boolean, modifier: Modifier = Modifier) {
 @Composable fun NowPlaying(tones: Tones?, modifier: Modifier = Modifier, close: () -> Unit) { val app = LocalApp.current; val q by app.player.queue.collectAsState(); val t = q.current ?: return; val nav = app.nav; val form = LocalForm.current; val menu = LocalMenu.current; val s by app.player.state.collectAsState(); val tv = form == Form.Tv
     val prefs by remember(app) {
         app.library.data.map { Triple(it.settings.playerLyrics, it.settings.navigationGlass && !it.settings.reduceEffects, it.settings.motion && !it.settings.reduceEffects) }.distinctUntilChanged()
-    }.collectAsState(app.library.data.value.settings.let { Triple(it.playerLyrics, it.navigationGlass && !it.reduceEffects, it.motion && !it.reduceEffects) })
-    val speed by remember(app) { app.library.data.map { it.sound.speed }.distinctUntilChanged() }.collectAsState(app.library.data.value.sound.speed)
+    }.collectAsState(Triple(false, true, true))
+    val speed by remember(app) { app.library.data.map { it.sound.speed }.distinctUntilChanged() }.collectAsState(1f)
     val loopState by app.player.loop.collectAsState()
     val loopActive = loopState?.let { it.id == t.id && it.b != null } == true
     val showInlineLyrics = prefs.first && nav.side != "lyrics" && nav.side != "queue"
@@ -440,7 +447,7 @@ fun TitleBlock(t: Track, big: Boolean, modifier: Modifier = Modifier) {
         val foot = @Composable { CompositionLocalProvider(LocalHaze provides backdrop) { HomeAndFaces() } }
         val acts = @Composable { CompositionLocalProvider(LocalHaze provides backdrop) { PlayerActs(t) } }
         // The words of the moment, under the title.
-        val line = @Composable { if (has) { val pos = rememberPosition(200); val l = (ly as Load.Done).v!!; val libraryData by app.library.data.collectAsState(); val foreign = remember(l) { Latin.reads(l) }; val now by remember(l, pos) { derivedStateOf { l.lines.lastOrNull { it.start <= pos.value + libraryData.settings.lyricsOffset + 150 }?.text.orEmpty().let { if (!foreign || libraryData.settings.letters == Letters.Own) it else Latin.of(it) } } }; Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(10.dp), sink = 0.98f, label = "Show lyrics") { nav.side = "lyrics" }, verticalAlignment = Alignment.CenterVertically) { AnimatedContent(now, Modifier.weight(1f, false), transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "line") { T(it.ifEmpty { "♪" }, Type.item.copy(fontSize = 16.sp)) }; Ic(Icons.AutoMirrored.Rounded.KeyboardArrowRight, 20.dp, paint.faint) } } }
+        val line = @Composable { if (has) { val pos = rememberPosition(200); val l = (ly as Load.Done).v!!; val lyPrefs by remember(app) { app.library.data.map { it.settings.lyricsOffset to it.settings.letters }.distinctUntilChanged() }.collectAsState(0 to Letters.Own); val foreign = remember(l) { Latin.reads(l) }; val now by remember(l, pos, lyPrefs) { derivedStateOf { l.lines.lastOrNull { it.start <= pos.value + lyPrefs.first + 150 }?.text.orEmpty().let { if (!foreign || lyPrefs.second == Letters.Own) it else Latin.of(it) } } }; Row(Modifier.fillMaxWidth().tap(RoundedCornerShape(10.dp), sink = 0.98f, label = "Show lyrics") { nav.side = "lyrics" }, verticalAlignment = Alignment.CenterVertically) { AnimatedContent(now, Modifier.weight(1f, false), transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "line") { T(it.ifEmpty { "♪" }, Type.item.copy(fontSize = 16.sp)) }; Ic(Icons.AutoMirrored.Rounded.KeyboardArrowRight, 20.dp, paint.faint) } } }
         if (bend != null && bend.level && !tv) { // Standing like a small laptop: the picture on the upper half, the hands on the lower one.
             val a = with(den) { bend.from.toDp() }.coerceIn(h * 0.3f, h * 0.7f); val gap = with(den) { (bend.to - bend.from).toDp() }
             Column { Box(Modifier.fillMaxWidth().height(a), contentAlignment = Alignment.Center) { when (nav.side) { "lyrics" -> LyricsView(t); "queue" -> QueueView(); else -> StageView(t, min((w - 40.dp).value, (a - 24.dp).value).dp) } }; Spacer(Modifier.height(gap)); Column(Modifier.weight(1f).align(Alignment.CenterHorizontally).widthIn(max = 560.dp).padding(horizontal = 20.dp, vertical = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) { val room = h - a - gap; val tight = room < 330.dp

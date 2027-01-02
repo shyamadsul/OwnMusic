@@ -138,17 +138,18 @@ private fun SettingsContent() { val app = LocalApp.current; val d by app.library
                 item { Group("Playback") {
                     AppVolume(Modifier.padding(horizontal = 6.dp, vertical = 14.dp))
                     val bassLevel = (d.sound.bass * 5f).coerceIn(0f, 5f)
-                    Knob(
-                        "Bass",
-                        if (bassLevel < 0.05f) "Off · slide from 0 to 5 to boost low end" else "+%.0f dB low-end boost · 0 to 5".format(java.util.Locale.ROOT, bassLevel * 2f),
-                        bassLevel,
-                        0f..5f,
-                        middle = 0f,
-                        step = 0.5f,
-                        valueText = { v -> (if (v % 1f == 0f) v.roundToInt().toString() else "%.1f".format(java.util.Locale.ROOT, v)) + " / 5" }
-                    ) { v ->
-                        val nextBass = (v / 5f).coerceIn(0f, 1f)
-                        app.library.sound { it.copy(on = if (nextBass > 0f) true else it.on, bass = nextBass) }
+                    val bassText = if (bassLevel < 0.05f) "Off · slide from 0 to 5 to boost low end" else "+%.0f dB low-end boost · 0 to 5".format(java.util.Locale.ROOT, bassLevel * 2f)
+                    val bassDisplay = (if (bassLevel % 1f == 0f) bassLevel.roundToInt().toString() else "%.1f".format(java.util.Locale.ROOT, bassLevel)) + " / 5"
+                    Column(Modifier.found("Bass").padding(vertical = 10.dp, horizontal = LocalInset.current)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) { T("Bass", Type.item, Modifier.weight(1f)); T(bassDisplay, Type.small, color = if (bassLevel == 0f) paint.faint else paint.accent) }
+                        T(bassText, Type.small, color = paint.soft, lines = 2)
+                        Slide(bassLevel, 0f..5f, "Bass", step = 0.5f, middle = 0f) { v ->
+                            val snapped = ((v * 2f).roundToInt() / 2f).coerceIn(0f, 5f)
+                            val nextBass = (snapped / 5f).coerceIn(0f, 1f)
+                            if (nextBass != app.library.data.value.sound.bass) {
+                                app.library.sound { it.copy(on = if (nextBass > 0f) true else it.on, bass = nextBass) }
+                            }
+                        }
                     }
                 } }
                 item { Group("Master mode") {

@@ -170,7 +170,10 @@ class Widget : AppWidgetProvider() {
             val w = size.width; val h = size.height; val text = c.resources.configuration.fontScale.coerceAtLeast(1f); val kind = layout(w, h, text)
             val v = RemoteViews(c.packageName, kind)
             fun see(id: Int, on: Boolean) = v.setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
-            fun act(id: Int, what: String) = v.setOnClickPendingIntent(id, PendingIntent.getBroadcast(c, what.hashCode(), Intent(c, Widget::class.java).setAction(what).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            fun act(id: Int, what: String) {
+                val code = when (what) { "play" -> 21; "next" -> 22; "prev" -> 23; "back" -> 24; "ahead" -> 25; "like" -> 26; "mix" -> 27; "again" -> 28; else -> 20 }
+                v.setOnClickPendingIntent(id, PendingIntent.getBroadcast(c, code, Intent(c, Widget::class.java).setAction(what).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            }
             v.setTextViewText(R.id.w_title, f.title); v.setTextViewText(R.id.w_artist, f.artist)
             if (cover != null) v.setImageViewBitmap(R.id.w_art, if (Build.VERSION.SDK_INT >= 31 || kind == R.layout.widget_square || kind == R.layout.widget_dot) cover.picture else cover.round) else v.setImageViewResource(R.id.w_art, R.drawable.ic_badge)
             // The app's own mark has its frame already, and is no picture to write on.

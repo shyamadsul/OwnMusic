@@ -66,6 +66,7 @@ class Streams(private val library: Library, private val cache: SongCache, privat
         if (!again) synchronized(found) { found[id] }?.let { (at, l) -> if (System.currentTimeMillis() - at < 3 * 3600_000L) return l }
         val s = synchronized(searches) {
             (searches[id]?.takeIf { it.job.isActive && (it.fresh || !again) } ?: Search(again).also { n ->
+                searches[id]?.takeIf { it.job.isActive }?.let { old -> if (left === old) left = null; old.job.cancel() }
                 searches[id] = n
                 n.job = scope.async { look(id).also { l -> synchronized(found) { found[id] = System.currentTimeMillis() to l } } }
                 n.job.invokeOnCompletion { synchronized(searches) { if (searches[id] === n) searches.remove(id); if (left === n) left = null } }
