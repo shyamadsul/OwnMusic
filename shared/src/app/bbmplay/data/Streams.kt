@@ -19,6 +19,9 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.io.File
 
+/** A muted video stream paired with OwnMusic's audio engine. */
+data class VideoStream(val url: String, val height: Int, val codec: String = "", val headers: Map<String, String> = emptyMap())
+
 /** This song will not play however often it is asked for: it is private, gone, or not for this country. Waiting for a better line is no use. */
 class Unplayable(message: String) : java.io.IOException(message)
 
@@ -34,6 +37,7 @@ class Streams(private val library: Library, private val cache: SongCache, privat
         }
     }
     private val found = object : LinkedHashMap<String, Pair<Long, List<Stream>>>(32, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Pair<Long, List<Stream>>>?) = size > 60 }
+    private val videos = object : LinkedHashMap<String, Pair<Long, VideoStream?>>(24, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Pair<Long, VideoStream?>>?) = size > 40 }
     @Volatile private var ready = false
 
     /** Looks at the disk, so never on the screen's thread. */
@@ -102,6 +106,34 @@ class Streams(private val library: Library, private val cache: SongCache, privat
         val best = info.audioStreams.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.audioTrackType != org.schabi.newpipe.extractor.stream.AudioTrackType.DUBBED }
         best.map { a -> Stream(a.content, if (a.codec.orEmpty().contains("opus")) "Opus" else "AAC", (a.bitrate.takeIf { it > 0 }?.div(1000)) ?: a.averageBitrate.coerceAtLeast(0)) }
             .ifEmpty { info.hlsUrl?.takeIf { it.isNotEmpty() }?.let { listOf(Stream(it, "AAC", hls = true)) }.orEmpty() }
+    }
+
+    /** Finds a smooth muted video stream (<= 720p) to sync against OwnMusic's audio engine. */
+    suspend fun videoOf(id: String): VideoStream? = withContext(Dispatchers.IO) {
+        if (id.isBlank()) return@withContext null
+        synchronized(videos) { videos[id] }?.let { (at, v) ->
+            if (System.currentTimeMillis() - at < 3 * 3600_000L) return@withContext v
+        }
+        val picked = try {
+            if (!ready) { NewPipe.init(Bridge, org.schabi.newpipe.extractor.localization.Localization(YtMusic.language), org.schabi.newpipe.extractor.localization.ContentCountry(YtMusic.region)); ready = true }
+            val info = runInterruptible { StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$id") }
+            fun pickFrom(items: List<org.schabi.newpipe.extractor.stream.VideoStream>): VideoStream? {
+                val eligible = items.filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height in 144..720 }
+                val best = eligible.maxWithOrNull(compareBy<org.schabi.newpipe.extractor.stream.VideoStream> {
+                    val fmt = it.format?.name.orEmpty().lowercase()
+                    when { "mpeg_4" in fmt || "mp4" in fmt -> 2; "webm" in fmt -> 1; else -> 0 }
+                }.thenBy { it.height }.thenBy { it.fps }) ?: return null
+                return VideoStream(best.content, best.height, best.codec.orEmpty())
+            }
+            pickFrom(info.videoOnlyStreams) ?: pickFrom(info.videoStreams)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Diagnostics.log("Video", "Video lookup failed for $id", e)
+            null
+        }
+        synchronized(videos) { videos[id] = System.currentTimeMillis() to picked }
+        picked
     }
     companion object {
         /** Nothing is wrong with the song: the line is. */

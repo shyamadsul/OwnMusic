@@ -50,8 +50,12 @@ interface CarOptions {
     val manualCar: Boolean
     val bluetoothCar: Boolean
     val supportsCarAudio: Boolean
+    val carParkedStatus: String get() = "Parked preview available"
+    val supportsCarVideo: Boolean get() = false
     fun useManualCar(on: Boolean)
     fun useBluetoothCar(on: Boolean)
+    fun openCarVideo() {}
+    fun refreshCarTree() {}
 }
 
 /** A sign in a small plain field. [on] is on the bright field of what is chosen. */
@@ -183,11 +187,24 @@ private fun SettingsContent() { val app = LocalApp.current; val d by app.library
                         }
                     }
                 }
+                item { Group("Video") {
+                    Toggle("Play music videos", "Play muted video synced to audio on phone and tablet. Android Auto stays audio-only while driving", s.playVideos) { set { it.copy(playVideos = !it.playVideos) } }
+                    Toggle("Parked-only video in car", "Gated by CarUxRestrictionsManager. Video stops automatically when moving while audio keeps playing", s.carVideoParked) { set { it.copy(carVideoParked = !it.carVideoParked) } }
+                    if (options?.supportsCarVideo == true) Go("Open parked car video", options.carParkedStatus, Icons.Rounded.Videocam) { options.openCarVideo() }
+                } }
                 item { Group("Playback") { val names = listOf("Same as usual") + app.sounds()
-                    Choice("Sound in the car", names, if (s.carSound.isEmpty()) 0 else names.indexOf(s.carSound).coerceAtLeast(0), "Switches with the car, and back when you leave") { i -> set { it.copy(carSound = if (i == 0) "" else names[i]) } }
-                    Toggle("Resume playback in the car", "Starts the last song when the car connects", s.carPlay) { set { it.copy(carPlay = !it.carPlay) } } } }
+                    val bassLabels = listOf("Same as usual", "0 / 5", "1 / 5", "2 / 5", "3 / 5", "4 / 5", "5 / 5")
+                    Choice("Sound in the car", names, if (s.carSound.isEmpty()) 0 else names.indexOf(s.carSound).coerceAtLeast(0), "Switches with the car, and back when you leave") { i -> set { it.copy(carSound = if (i == 0) "" else names[i]) }; app.applyCarSoundNow() }
+                    Choice("Bass boost in the car", bassLabels, (s.carBassBoost + 1).coerceIn(0, bassLabels.lastIndex), "Extra low-end boost while connected to a car; restored when you leave") { i -> set { it.copy(carBassBoost = i - 1) }; app.applyCarSoundNow() }
+                    Toggle("Resume playback in the car", "Starts the last song when the car connects", s.carPlay) { set { it.copy(carPlay = !it.carPlay) } }
+                    Toggle("Radio after queue in the car", "Start a radio station from the song you pick on Android Auto", s.carAutoplayStation) { set { it.copy(carAutoplayStation = !it.carAutoplayStation) } }
+                    Toggle("Voice search plays immediately", "Start a station from the top voice search match on Android Auto", s.carVoiceAutoplay) { set { it.copy(carVoiceAutoplay = !it.carVoiceAutoplay) } }
+                } }
                 item { Group("Android Auto") {
-                    T("While parked, open Android Auto settings on your phone. Choose Customise launcher and select OwnMusic. If your car only supports audio, use Bluetooth or manual car mode.",
+                    Choice("Android Auto layout", listOf("Standard", "Compact list", "Cover grid"), s.carBrowseStyle.coerceIn(0, 2), "How Home and Library rows appear on your car screen") { i -> set { it.copy(carBrowseStyle = i) }; options?.refreshCarTree() }
+                    Toggle("Smart car playlists", "Show Most played this month, Forgotten favorites and Offline lossless in Android Auto", s.carSmartFolders) { set { it.copy(carSmartFolders = !it.carSmartFolders) }; options?.refreshCarTree() }
+                    Toggle("Show Bass quick action in car", "Adds one-tap Bass boost controls inside Android Auto's Sound tab", s.carShowBass) { set { it.copy(carShowBass = !it.carShowBass) }; options?.refreshCarTree() }
+                    T("While parked, open Android Auto settings on your phone. Choose Customise launcher and select OwnMusic. Android Auto keeps media playback audio-only while driving; parked-only video uses CarUxRestrictionsManager on supported automotive displays.",
                         Type.body, Modifier.padding(18.dp), color = p.soft, lines = 8)
                 } }
             }

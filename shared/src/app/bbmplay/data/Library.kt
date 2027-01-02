@@ -51,6 +51,22 @@ data class Settings(
     val reduceEffects: Boolean = false,
     /** Per-Bluetooth-device audio preset mapping: device name -> preset or custom sound name. */
     val deviceSounds: Map<String, String> = emptyMap(),
+    /** Music video playback on phone/tablet (Android Auto remains audio-only while driving). */
+    val playVideos: Boolean = false,
+    /** Allow launching the parked-only car video screen gated by CarUxRestrictionsManager. */
+    val carVideoParked: Boolean = false,
+    /** Car bass boost override (-1 = same as usual, 0..5 = explicit bass level while in car mode). */
+    val carBassBoost: Int = -1,
+    /** Android Auto browse layout: 0 = Standard, 1 = Compact list, 2 = Cover grid. */
+    val carBrowseStyle: Int = 0,
+    /** Show smart local playlists inside Android Auto's Library tab. */
+    val carSmartFolders: Boolean = true,
+    /** Start a radio station after selecting a song in Android Auto. */
+    val carAutoplayStation: Boolean = false,
+    /** Voice searches on Android Auto immediately start a station from the top match. */
+    val carVoiceAutoplay: Boolean = true,
+    /** Show quick one-tap Bass boost toggles inside Android Auto's Sound tab. */
+    val carShowBass: Boolean = true,
 )
 /** A sound of the user's own, under a name. */
 @Serializable data class OwnSound(val name: String, val sound: SoundSettings)

@@ -179,13 +179,45 @@ private fun waveProfile(id: String, count: Int): FloatArray {
 @Composable fun StageView(t: Track, side: Dp, modifier: Modifier = Modifier) { val app = LocalApp.current; val s by app.player.state.collectAsState(); val d by app.library.data.collectAsState(); val still = LocalStill.current
     val z = animateFloatAsState(if (s.playing) 1f else 0.9f, spring(dampingRatio = 0.75f, stiffness = 260f), label = "stage")
     val turn = remember { mutableFloatStateOf(0f) }; val spins = d.settings.stage != Stage.Cover; if (spins && !still && s.playing && LocalAwake.current) LaunchedEffect(Unit) { var last = withFrameMillis { it }; while (true) withFrameMillis { turn.floatValue = (turn.floatValue + (it - last) * 0.036f) % 360; last = it } }
+    val wantVideo = d.settings.playVideos && !app.car && t.source == Source.YouTube && !t.live && app.platform.supportsVideo && !still
+    var showVideo by remember(t.id, wantVideo) { mutableStateOf(wantVideo) }
+    var videoStream by remember(t.id, wantVideo) { mutableStateOf<VideoStream?>(null) }
+    var videoReady by remember(t.id, wantVideo) { mutableStateOf(false) }
+    var videoFailed by remember(t.id, wantVideo) { mutableStateOf(false) }
+    LaunchedEffect(t.id, wantVideo, showVideo) {
+        if (!wantVideo || !showVideo) { videoStream = null; videoReady = false; videoFailed = false; return@LaunchedEffect }
+        videoReady = false; videoFailed = false
+        videoStream = runCatching { app.streams.videoOf(t.id) }.getOrNull()
+        if (videoStream == null) videoFailed = true
+    }
     val skips = remember { Skips() }; val rise = LocalRise.current; Box(modifier.size(side).seekSurface(t, "Show lyrics", skips = skips) { app.nav.side = "lyrics" }.onGloballyPositioned { val b = rise?.top?.takeIf { x -> x.isAttached }?.localBoundingBoxOf(it, false) ?: it.boundsInWindow(); app.coverAt = if (d.settings.stage == Stage.Cover) intArrayOf(b.left.roundToInt(), b.top.roundToInt(), b.right.roundToInt(), b.bottom.roundToInt()) else null }.flying(), contentAlignment = Alignment.Center) { when (d.settings.stage) {
         Stage.Cover -> Box(Modifier.fillMaxSize().drawBehind { val r = size.maxDimension * 0.72f; drawCircle(Brush.radialGradient(0f to (if (s.playing) Color.White else Color.Transparent).copy(0.14f), 1f to Color.Transparent, center = center, radius = r), r) }.then(if (LocalDeep.current && LocalForm.current != Form.Tv) Modifier.deep(RoundedCornerShape(28.dp)) else Modifier).graphicsLayer { scaleX = z.value; scaleY = z.value }.shadow(34.dp, RoundedCornerShape(28.dp), spotColor = Color.Black, ambientColor = Color.Black)) { AnimatedContent(t, contentKey = { it.id }, transitionSpec = { (fadeIn(tween(420)) + scaleIn(tween(420), 0.94f)) togetherWith fadeOut(tween(300)) }, label = "cover") { Art(it.art, Modifier.fillMaxSize().border(1.dp, Color.White.copy(0.12f), RoundedCornerShape(28.dp)), RoundedCornerShape(28.dp), 1200) } }
         Stage.Vinyl -> RecordView(t, side, turn, s.playing)
         Stage.Orbit -> { val bars = remember { FloatArray(64) }; val smooth = remember { FloatArray(64) }; val tick = remember { mutableIntStateOf(0) }; val p = paint
             if (!still && LocalAwake.current) { DisposableEffect(Unit) { Meter.watchers.incrementAndGet(); onDispose { Meter.watchers.decrementAndGet() } }; LaunchedEffect(Unit) { var last = withFrameNanos { it }; while (true) withFrameNanos { now -> val dt = ((now - last) / 1e9f).coerceIn(0f, 0.06f); last = now; Meter.bars(bars); for (i in bars.indices) smooth[i] += (bars[i] - smooth[i]) * (1 - exp(-dt * if (bars[i] > smooth[i]) 42f else 7.7f)); tick.intValue++ } } } else for (i in smooth.indices) smooth[i] = 0.35f + 0.3f * sin(i * 0.7f)
             Canvas(Modifier.fillMaxSize()) { tick.intValue; val r = size.minDimension * 0.355f; val n = 128; for (i in 0 until n) { val v = smooth[if (i < 64) i else 127 - i]; val a = (i * 360f / n - 90) * PI.toFloat() / 180; val l = r * (0.03f + 0.34f * v); drawLine(lerp(p.glow, Color.White, 0.25f + v * 0.6f), Offset(center.x + (r + 6) * cos(a), center.y + (r + 6) * sin(a)), Offset(center.x + (r + 6 + l) * cos(a), center.y + (r + 6 + l) * sin(a)), 3.dp.toPx(), StrokeCap.Round) } }
-            Art(t.art, Modifier.fillMaxSize(0.68f).graphicsLayer { rotationZ = turn.floatValue }, CircleShape, 900) } }; SkipGlow(skips, RoundedCornerShape(28.dp)) { if (d.settings.stage == Stage.Cover) z.value else 1f } } }
+            Art(t.art, Modifier.fillMaxSize(0.68f).graphicsLayer { rotationZ = turn.floatValue }, CircleShape, 900) } }
+        val activeVideo = videoStream
+        if (wantVideo && showVideo && activeVideo != null && !videoFailed) {
+            app.platform.VideoLayer(
+                videoUrl = activeVideo.url,
+                headers = activeVideo.headers,
+                playing = s.playing,
+                positionMs = { app.player.positionMs },
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = z.value; scaleY = z.value; alpha = if (videoReady) 1f else 0f }.clip(RoundedCornerShape(28.dp)),
+                onReady = { videoReady = it },
+                onError = { videoFailed = true },
+            )
+        }
+        if (wantVideo) {
+            Box(Modifier.align(Alignment.TopEnd).padding(10.dp).tap(CircleShape, label = if (showVideo) "Show cover art" else "Show music video") { showVideo = !showVideo }.clip(CircleShape).background(Color.Black.copy(0.58f)).border(1.dp, Color.White.copy(0.20f), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Ic(Icons.Rounded.Videocam, 14.dp, Color.White)
+                    T(if (showVideo && !videoFailed) "Video" else "Cover", Type.small.copy(fontSize = 11.sp), color = Color.White)
+                }
+            }
+        }
+        SkipGlow(skips, RoundedCornerShape(28.dp)) { if (d.settings.stage == Stage.Cover) z.value else 1f } } }
 
 /** A record and its sleeve. While music plays the sleeve steps aside and the arm comes down; at rest the record waits, half out of its sleeve. Turning the record by hand moves the song. */
 @Composable private fun RecordView(t: Track, side: Dp, turn: MutableFloatState, playing: Boolean) { val app = LocalApp.current; val still = LocalStill.current; val out = animateFloatAsState(if (playing) 1f else 0f, if (still) snap() else spring(0.78f, 90f), label = "out"); /* Painted once as a whole, and then only turned. */ val whole = LocalForm.current != Form.Desk; val hand = remember { mutableStateOf<Float?>(null) }; val pos = rememberPosition(500); val dur = app.player.durationMs

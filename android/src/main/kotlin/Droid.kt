@@ -207,6 +207,32 @@ class Droid(private val c: Context) : Platform, CarOptions {
     override val bluetoothCar get() = carMode.bluetooth
     override val supportsCarAudio get() = Build.VERSION.SDK_INT >= 28 &&
         c.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
+    override val carParkedStatus get() = CarRestrictions.statusLabel(c)
+    override val supportsCarVideo get() = !BuildConfig.TV
+    override val supportsVideo get() = !BuildConfig.TV
+    @androidx.compose.runtime.Composable
+    override fun VideoLayer(
+        videoUrl: String,
+        headers: Map<String, String>,
+        playing: Boolean,
+        positionMs: () -> Long,
+        modifier: androidx.compose.ui.Modifier,
+        onReady: (Boolean) -> Unit,
+        onError: () -> Unit,
+    ) {
+        SyncedVideoLayer(videoUrl, headers, playing, positionMs, modifier, onReady, onError)
+    }
+    override fun openCarVideo() {
+        runCatching {
+            val intent = Intent(c, CarVideoActivity::class.java).apply {
+                if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            (activity ?: c).startActivity(intent)
+        }
+    }
+    override fun refreshCarTree() {
+        (c.applicationContext as BbmApplication).service?.refreshCarTree()
+    }
     override fun useManualCar(on: Boolean) = carMode.manualMode(on)
     override fun useBluetoothCar(on: Boolean) {
         if (on) activity?.enableCarAudio() else carMode.bluetoothMode(false)

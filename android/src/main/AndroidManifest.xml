@@ -27,9 +27,13 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
 
     <application android:name=".BbmApplication" android:label="OwnMusic" android:icon="@mipmap/ic_launcher" android:banner="@drawable/tv_banner" android:theme="@style/App"
         android:allowBackup="false" android:supportsRtl="true" android:enableOnBackInvokedCallback="true" android:networkSecurityConfig="@xml/network" android:appCategory="audio" tools:targetApi="36">
+        <uses-library android:name="android.car" android:required="false" />
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/car" />
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_note" />
         <meta-data android:name="androidx.car.app.TintableAttributionIcon" android:resource="@drawable/ic_note" />
@@ -41,6 +45,8 @@
             <intent-filter><action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
         </activity>
         <activity android:name=".LockActivity" android:exported="false" android:theme="@style/Lock" android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" android:showWhenLocked="true" android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|touchscreen|colorMode" />
+        <activity android:name=".CarVideoActivity" android:exported="false" android:launchMode="singleTop" android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|touchscreen|colorMode" />
         <service android:name=".PlayService" android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter><action android:name="androidx.media3.session.MediaLibraryService" /><action android:name="androidx.media3.session.MediaSessionService" /><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>

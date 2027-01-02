@@ -116,8 +116,17 @@ internal fun allSettings(app: Bbm, form: Form): List<Setting> = buildList {
     val car = on as? CarOptions
     put(Subject.Car, "Detect Bluetooth car audio", "automatic connect", car?.supportsCarAudio == true)
     put(Subject.Car, "Manual car mode", "driving", car != null)
+    put(Subject.Car, "Play music videos", "video watch phone tablet synced", true)
+    put(Subject.Car, "Parked-only video in car", "parked video android automotive restrictions", true)
+    put(Subject.Car, "Open parked car video", "video launch parked screen preview", car?.supportsCarVideo == true)
     put(Subject.Car, "Sound in the car", "equaliser preset")
+    put(Subject.Car, "Bass boost in the car", "bass subwoofer low end slider 0 to 5")
     put(Subject.Car, "Resume playback in the car", "autoplay start connect")
+    put(Subject.Car, "Radio after queue in the car", "station autoplay android auto")
+    put(Subject.Car, "Voice search plays immediately", "voice assistant search android auto")
+    put(Subject.Car, "Android Auto layout", "browse grid list compact standard")
+    put(Subject.Car, "Smart car playlists", "most played forgotten offline lossless")
+    put(Subject.Car, "Show Bass quick action in car", "bass quick toggle sound tab")
 
     put(Subject.Music, "Your music server", "navidrome subsonic self hosted lossless stream")
     put(Subject.Music, "Bring your music", "import transfer playlists liked songs spotify apple music youtube deezer tidal jiosaavn file")

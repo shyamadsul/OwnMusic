@@ -100,6 +100,18 @@ interface Platform {
     fun soft(b: coil3.request.ImageRequest.Builder): coil3.request.ImageRequest.Builder = b
     /** Whether lossless music can go past the system's mixer to a USB DAC. */
     val exact: Boolean get() = false
+    /** Whether inline muted music video playback is supported on this platform. */
+    val supportsVideo: Boolean get() = false
+    @androidx.compose.runtime.Composable
+    fun VideoLayer(
+        videoUrl: String,
+        headers: Map<String, String>,
+        playing: Boolean,
+        positionMs: () -> Long,
+        modifier: androidx.compose.ui.Modifier,
+        onReady: (Boolean) -> Unit,
+        onError: () -> Unit,
+    ) {}
 }
 
 /** The app's parts, once per process. */
@@ -486,9 +498,34 @@ data class Loading(val left: Int, val name: String, val share: Float, val speed:
 fun Bbm.sounds(): List<String> = Presets.equaliser.keys.toList() + library.data.value.sounds.map { it.name }
 fun Bbm.sound(name: String, s: SoundSettings): SoundSettings = library.data.value.sounds.firstOrNull { it.name == name }?.sound?.copy(on = true) ?: Presets.equaliser[name]?.let { s.copy(on = true, sliders = it) } ?: s
 fun Bbm.soundNow(): String? { val d = library.data.value; val s = d.sound; if (!s.on) return "Flat"; return d.sounds.firstOrNull { it.sound.copy(on = true) == s }?.name ?: Presets.equaliser.entries.firstOrNull { it.value == s.sliders }?.key }
+/** Applies the selected car EQ preset and optional car bass override (0..5). */
+private fun Bbm.carTargetSound(base: SoundSettings, x: Settings): SoundSettings {
+    var next = if (x.carSound.isNotEmpty()) sound(x.carSound, base) else base
+    if (x.carBassBoost in 0..5) {
+        val level = (x.carBassBoost / 5f).coerceIn(0f, 1f)
+        next = next.copy(on = if (x.carBassBoost > 0) true else next.on, bass = level)
+    }
+    return next
+}
+
+/** Re-applies car sound settings immediately if currently connected to a car. */
+fun Bbm.applyCarSoundNow() {
+    if (!car) return
+    val d = library.data.value
+    val x = d.settings
+    val hasOverride = x.carSound.isNotEmpty() || x.carBassBoost in 0..5
+    if (hasOverride) {
+        val base = x.homeSound ?: d.sound.also { was -> library.settings { it.copy(homeSound = was) } }
+        library.sound { carTargetSound(base, x) }
+    } else {
+        x.homeSound?.let { was -> library.sound { was }; library.settings { it.copy(homeSound = null) } }
+    }
+}
+
 /** The car has come or gone: its sound comes and goes with it. */
 fun Bbm.inCar(on: Boolean) { car = on; val d = library.data.value; val x = d.settings
-    if (on) { if (x.carSound.isNotEmpty() && x.homeSound == null) { val was = d.sound; library.settings { it.copy(homeSound = was) }; library.sound { sound(x.carSound, it) } }; if (x.carPlay && player.queue.value.current != null && !player.state.value.playing) player.resume() }
+    val hasOverride = x.carSound.isNotEmpty() || x.carBassBoost in 0..5
+    if (on) { if (hasOverride && x.homeSound == null) { val was = d.sound; library.settings { it.copy(homeSound = was) }; library.sound { carTargetSound(was, x) } }; if (x.carPlay && player.queue.value.current != null && !player.state.value.playing) player.resume() }
     else { x.homeSound?.let { was -> library.sound { was }; library.settings { it.copy(homeSound = null) } }; onAudioDevice(audioDevice) } }
 
 /** Songs to keep: a few side by side, each with its size, speed and time left; every one can be stopped and taken up again. */
